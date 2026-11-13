@@ -17,9 +17,13 @@ function Get-Zip {
     param([string]$Url, [string]$Dest)
     $zip = Join-Path $vendor ('dl-' + [guid]::NewGuid().ToString('N') + '.zip')
     Write-Host "  telechargement : $Url"
-    Invoke-WebRequest -Uri $Url -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath $Dest -Force
-    Remove-Item $zip
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $zip -UseBasicParsing
+        Expand-Archive -Path $zip -DestinationPath $Dest -Force
+    } finally {
+        # Supprime l'archive meme si le telechargement ou l'extraction echoue.
+        if (Test-Path $zip) { Remove-Item -Force $zip }
+    }
 }
 
 $adb = Join-Path $vendor 'platform-tools\adb.exe'

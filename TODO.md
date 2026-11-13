@@ -8,8 +8,8 @@
 - [x] Node.js installé (v24, il en faut ≥ 18)
 - [x] Git installé, dépôt local en place
 - [x] Java installé (OpenJDK 21) — utile pour compiler le launcher
-- [ ] **Installer ADB** : `powershell -ExecutionPolicy Bypass -File setup.ps1` (crée `vendor\`, absent pour l'instant)
-- [ ] Vérifier qu'`adb version` répond depuis `vendor\` et que la signature Google est acceptée
+- [x] **Installer ADB** : `powershell -ExecutionPolicy Bypass -File setup.ps1` (fait : `vendor\platform-tools`, v37.0.1)
+- [x] Vérifier qu'`adb version` répond depuis `vendor\` et que la signature Google est acceptée (signature Google LLC valide)
 - [ ] Mettre le PC et la TV sur le même réseau Wi-Fi / Ethernet, noter l'IP de la TV (idéalement réservation DHCP)
 - [ ] Pare-feu Windows : autoriser `adb.exe` en réseau privé si `FIND TV` ne trouve rien
 
@@ -79,7 +79,7 @@
 - [x] Deux commits locaux sur `main`
 - [ ] **Pousser `main` vers `origin`** (`https://github.com/CyberSkull22/free_tv.git`) : rien n'y est encore, `freetv update` ne peut donc rien récupérer
 - [ ] Décider quoi faire de `design-lab/` avant le commit (voir § 7)
-- [ ] Vérifier que `backups/`, `vendor/`, `launcher/keystore/` restent bien hors dépôt (`.gitignore` OK)
+- [x] Vérifier que `backups/`, `vendor/`, `launcher/keystore/` restent bien hors dépôt (`.gitignore` OK)
 - [ ] Tester `.\freetv.cmd update` une fois le dépôt poussé
 - [ ] Ajouter une CI simple (`npm test` sur GitHub Actions)
 
