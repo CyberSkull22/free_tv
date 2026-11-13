@@ -65,6 +65,7 @@ async function fix(serial) {
   for (const a of CATALOG) {
     for (const p of [...a.pkgs, ...(a.helpers || [])]) {
       if (!pkgs.all.has(p) || !pkgs.disabled.has(p)) continue;
+      if (!results.length) await require('./snapshot').ensureOriginal(serial);
       const out = await sh(serial, `pm enable --user 0 ${checkPkg(p)}`);
       results.push({ pkg: p, status: /new state: enabled/.test(out) ? 'enabled' : 'failed', detail: out.split('\n')[0].slice(0, 200) });
     }

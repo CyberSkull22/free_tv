@@ -89,6 +89,7 @@ async function audit(serial) {
 
 /** Coupe le débogage. La connexion se ferme : il faudra le réactiver sur la TV pour revenir. */
 async function lock(serial) {
+  await require('./snapshot').ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   await sh(serial, 'settings put global adb_wifi_enabled 0');
   await sh(serial, 'settings put global adb_enabled 0', { timeout: 8000 });
   return { ok: true, message: 'Débogage coupé. Pour réutiliser FREE_TV, réactive « Débogage USB/réseau » dans les options pour les développeurs de la TV.' };

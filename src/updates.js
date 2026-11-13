@@ -40,6 +40,7 @@ async function status(serial) {
 async function allow(serial) {
   const st = await status(serial);
   const results = [];
+  if (st.blocked.length) await snapshot.ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   for (const pkg of st.blocked) {
     const out = await sh(serial, `pm enable --user 0 ${checkPkg(pkg)}`);
     results.push({ pkg, status: /new state: enabled/.test(out) ? 'enabled' : 'failed', detail: out.split('\n')[0].slice(0, 200) });

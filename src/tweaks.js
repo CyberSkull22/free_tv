@@ -67,6 +67,7 @@ async function status(serial, sdk = 99) {
 
 async function apply(serial, ids, sdk = 99) {
   const chosen = TWEAKS.filter((t) => ids.includes(t.id) && (!t.minSdk || sdk >= t.minSdk));
+  if (chosen.length) await require('./snapshot').ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   const record = [];
   const results = [];
   for (const t of chosen) {
@@ -95,6 +96,7 @@ async function setDns(serial, choice, sdk = 99, opts = {}) {
     { ns: 'global', key: 'private_dns_specifier', before: host === 'null' ? null : host },
     { ns: 'global', key: 'private_dns_mode', before: mode === 'null' ? null : mode },
   ];
+  await require('./snapshot').ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   if (choice === 'off') {
     await sh(serial, 'settings put global private_dns_mode opportunistic');
     const file = journal.write(serial, 'dns', { settings: before });

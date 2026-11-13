@@ -207,6 +207,7 @@ async function restore(serial, snap, { dryRun = false, force = false } = {}) {
     throw new Error(`Cette sauvegarde vient d'un autre modèle (${before.device.want}, cette TV : ${before.device.have}). Ajoute --force si tu sais ce que tu fais.`);
   }
   if (dryRun) return { before, after: before, log: [], dryRun: true };
+  await ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   const debloat = require('./debloat');
   const log = [];
   for (const p of before.toEnable) {

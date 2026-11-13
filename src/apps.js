@@ -61,6 +61,7 @@ async function uninstall(serial, pkg) {
   checkPkg(pkg);
   const pkgs = await device.packages(serial);
   if (!pkgs.third.has(pkg)) throw new Error('Seules les applis installées par l\'utilisateur peuvent être désinstallées. Les applis système se désactivent dans DEBLOAT.');
+  await require('./snapshot').ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   const r = await exec(['-s', checkSerial(serial), 'uninstall', pkg], { timeout: 60000 });
   const txt = (r.out + r.err).trim();
   return { ok: /Success/.test(txt), message: txt.split('\n').pop() };
@@ -69,6 +70,7 @@ async function uninstall(serial, pkg) {
 async function install(serial, file) {
   const full = path.resolve(String(file || '').replace(/^"|"$/g, ''));
   if (!/\.apk$/i.test(full) || !fs.existsSync(full) || !fs.statSync(full).isFile()) throw new Error('Fichier .apk introuvable.');
+  await require('./snapshot').ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   const r = await exec(['-s', checkSerial(serial), 'install', '-r', full], { timeout: 300000 });
   const txt = (r.out + r.err).trim();
   return { ok: /Success/.test(txt), message: txt.split('\n').pop().slice(0, 300) };

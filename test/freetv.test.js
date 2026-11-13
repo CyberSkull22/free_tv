@@ -183,6 +183,30 @@ test('sauvegarde complète : état d\'origine écrit avant le premier changement
   assert.equal(fs.readFileSync(path.join(snapshot.dir(), snapshot.pick(S, { original: true })), 'utf8'), before);
 });
 
+test('sauvegarde complète avant toute modification, pas seulement le debloat', async () => {
+  const orig = () => snapshot.list().filter((x) => x.kind === 'original');
+  // Réglages : l'origine est prise avec les valeurs d'avant.
+  resetSnapshots();
+  await tweaks.apply(S, ['wifi_scan']);
+  assert.equal(orig().length, 1, 'tweaks');
+  const o = snapshot.load(snapshot.pick(S, { original: true }));
+  assert.notEqual(o.settings.find((x) => x.key === 'wifi_scan_always_enabled').value, '0', 'valeur avant le réglage');
+  // DNS, verrouillage ADB : chacun écrit l'origine sur une TV neuve.
+  resetSnapshots();
+  await tweaks.setDns(S, 'off', 33);
+  assert.equal(orig().length, 1, 'dns');
+  resetSnapshots();
+  await security.lock(S);
+  assert.equal(orig().length, 1, 'lock');
+  // Sauvegarde impossible : rien n'est envoyé à la TV.
+  resetSnapshots();
+  fs.writeFileSync(snapshot.dir(), 'x'); // un fichier à la place du dossier : écriture impossible
+  const calls = mock().calls.length;
+  await assert.rejects(tweaks.apply(S, ['wifi_scan']));
+  assert.ok(!mock().calls.slice(calls).some((c) => /settings put/.test(c)), 'aucun réglage écrit');
+  fs.rmSync(snapshot.dir(), { force: true });
+});
+
 test('mise à jour système simulée : la dérive est détectée puis corrigée', async () => {
   resetSnapshots();
   const s = await debloat.scan(S);

@@ -144,7 +144,9 @@ est installé.
 - **DNS** : après activation, une résolution est testée depuis la TV ; en cas d'échec le réglage
   précédent est remis.
 - **Journal** : chaque action écrit l'état d'avant dans `backups/`, et une sauvegarde complète de
-  l'état d'origine est écrite avant le premier changement.
+  l'état d'origine est écrite avant le premier changement, quel qu'il soit (debloat, réglages, DNS,
+  verrouillage ADB, installation / désinstallation d'appli, `streaming --fix`, `updates --allow`, `sync`).
+  Si elle échoue, rien n'est envoyé à la TV.
 - **Garde-fous souples** : applis de streaming et services de mise à jour ne se désactivent qu'avec
   une confirmation explicite, jamais via un profil.
 - **Tableau de bord** : écoute uniquement sur 127.0.0.1, jeton aléatoire par session, en-tête

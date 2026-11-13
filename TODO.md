@@ -1,6 +1,6 @@
 # TODO — FREE_TV (côté PC)
 
-État au 2026-11-13 : code complet, 18 tests sur 18 passent, mais **tout est validé contre une TV simulée**
+État au 2026-11-13 : code complet, 19 tests sur 19 passent, mais **tout est validé contre une TV simulée**
 (`test/mock-adb.js`). Rien n'a encore tourné sur une vraie TV. Cases à cocher : `[x]` fait, `[ ]` à faire.
 
 ## 1. Préparer le PC
