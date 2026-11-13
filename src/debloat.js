@@ -124,18 +124,23 @@ async function apply(serial, list, opts = {}) {
   const [pkgs, g] = await Promise.all([device.packages(serial), guards(serial)]);
   const results = [];
   const done = [];
+  // Suivi facultatif (barre de progression de la CLI) : une erreur d'affichage ne doit rien casser.
+  const tick = (ev) => { if (typeof opts.onProgress === 'function') { try { opts.onProgress(ev); } catch { /* affichage seulement */ } } };
+  const total = wanted.length;
   let saved = false;
   // Nombre de launchers restants, mis à jour au fil de l'eau pour ne jamais tous les couper.
   let launchersLeft = g.launchers.slice();
-  for (const pkg of wanted) {
-    if (!pkgs.all.has(pkg)) { results.push({ pkg, status: 'absent', detail: 'non installé' }); continue; }
-    if (pkgs.disabled.has(pkg)) { results.push({ pkg, status: 'already', detail: 'déjà désactivé' }); continue; }
+  for (const [index, pkg] of wanted.entries()) {
+    const push = (r) => { results.push(r); tick({ phase: 'result', index, total, ...r }); };
+    tick({ phase: 'start', index, total, pkg });
+    if (!pkgs.all.has(pkg)) { push({ pkg, status: 'absent', detail: 'non installé' }); continue; }
+    if (pkgs.disabled.has(pkg)) { push({ pkg, status: 'already', detail: 'déjà désactivé' }); continue; }
     const reason = protectReason(pkg, { ...g, launchers: launchersLeft });
-    if (reason) { results.push({ pkg, status: 'protected', detail: reason }); continue; }
-    if (soft.has(pkg) && !confirmed.has(pkg)) { results.push({ pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
+    if (reason) { push({ pkg, status: 'protected', detail: reason }); continue; }
+    if (soft.has(pkg) && !confirmed.has(pkg)) { push({ pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
     const dump = await sh(serial, `dumpsys package ${checkPkg(pkg)}`);
     if (/android\.permission\.TV_INPUT_HARDWARE/.test(dump)) {
-      results.push({ pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
+      push({ pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
       continue;
     }
     // Sauvegarde de l'état d'origine AVANT la première désactivation (échec = on s'arrête).
@@ -144,14 +149,15 @@ async function apply(serial, list, opts = {}) {
     if (/new state: disabled/.test(out)) {
       done.push(pkg);
       launchersLeft = launchersLeft.filter((p) => p !== pkg);
-      results.push({ pkg, status: 'disabled', detail: '' });
+      push({ pkg, status: 'disabled', detail: '' });
     } else {
-      results.push({ pkg, status: 'failed', detail: out.split('\n')[0].slice(0, 200) });
+      push({ pkg, status: 'failed', detail: out.split('\n')[0].slice(0, 200) });
     }
   }
   // Vérification finale : la touche Home doit toujours mener quelque part. Sinon on annule.
   let rolledBack = [];
   if (done.length) {
+    tick({ phase: 'verify', total });
     const after = await guards(serial);
     if (!after.home || !after.launchers.length) {
       for (const pkg of done.filter((p) => g.launchers.includes(p))) {

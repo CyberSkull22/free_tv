@@ -116,8 +116,11 @@ const commands = {
     if (!p.pkgs.length) return console.log('  Rien à désactiver pour ce profil.');
     console.log(`\n  Profil ${profile.toUpperCase()} — ${p.pkgs.length} paquet(s) :\n${p.pkgs.map((x) => `    ${x}`).join('\n')}\n`);
     if (!args.includes('--yes') && (await ask('  Désactiver ? (o/N) ')) !== 'o') return console.log('  Annulé.');
-    const r = await debloat.apply(await serial(), p.pkgs);
-    for (const x of r.results) console.log(`  ${x.status === 'disabled' ? MARK.ok : MARK.warn} ${x.pkg} ${DIM(x.status + (x.detail ? ` — ${x.detail}` : ''))}`);
+    const target = await serial();
+    const bar = require('./progress').create({ title: `DEBLOAT ${profile.toUpperCase()}`, target, total: p.pkgs.length });
+    bar.start();
+    const r = await debloat.apply(target, p.pkgs, { onProgress: bar.update });
+    bar.finish(r.results);
     if (r.journal) console.log(`\n  Annulable avec : freetv restore ${r.journal}`);
   },
   async enable(args) {
