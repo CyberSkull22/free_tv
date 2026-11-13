@@ -1,0 +1,186 @@
+'use strict';
+// Debloat réversible avec garde-fous anti-brick (inspirés de cleanyourtv/tools/disable.sh).
+const fs = require('node:fs');
+const path = require('node:path');
+const { ROOT, sh, checkPkg, PKG_RE } = require('./adb');
+const device = require('./device');
+const journal = require('./journal');
+const snapshot = require('./snapshot');
+const { STREAMING_PKGS } = require('./streaming');
+
+// Jamais désactivés, quoi qu'il arrive : les toucher peut empêcher la TV de démarrer,
+// couper les entrées HDMI, le Wi-Fi ou le Play Store.
+const CORE_RE = new RegExp('^(' + [
+  'android', 'android\\.ext\\.(services|shared)',
+  'com\\.android\\.(sdksandbox|location\\.fused|systemui|shell|phone|settings|tv\\.settings|bluetooth|keychain|certinstaller|se|vending)',
+  'com\\.android\\.(server\\.telecom|networkstack.*|wifi.*|inputmethod\\..*|webview|proxyhandler|vpndialogs|externalstorage|mtp|statementservice)',
+  'com\\.(google\\.)?android\\.(permissioncontroller|packageinstaller|ext\\.services|ext\\.shared|modulemetadata)',
+  'com\\.google\\.android\\.(gms|gsf|webview|networkstack.*|inputmethod\\.latin|tungsten\\.setupwraith|tv\\.remote\\.service|apps\\.mediashell)',
+  'com\\.google\\.android\\.overlay\\.modules\\..*',
+  'com\\.android\\.providers\\.(?!calendar$|contacts$|userdictionary$|blockednumber$).*',
+  'com\\.cltv\\.mal',
+  // Mises à jour de configuration Google, et activation de Netflix (bouton de la télécommande, connexion).
+  'com\\.google\\.android\\.configupdater', 'com\\.netflix\\.partner\\.activation',
+  // Couches matérielles des fabricants de puces : tuner, HDMI, image, son.
+  'com\\.(mediatek|droidlogic|realtek|amlogic|mstar|hisilicon|rockchip)\\..*',
+].join('|') + ')$');
+
+const FALLBACK_HOME = new Set([
+  'android', 'com.android.settings', 'com.android.tv.settings', 'com.android.provision',
+  'com.google.android.setupwizard', 'com.duokan.factorytest', 'com.google.android.tungsten.setupwraith',
+]);
+
+const SUSPECT_RE = /(analytic|statistic|telemetry|tracking|tracker|advert|\.ads?(\.|$)|adservice|recommend|promo|\.demo|demomode|samba|\.acr|logkit|bugreport|feedback|diagnos|usagestat|datacollect|\.bi(\.|$))/i;
+
+const PROFILES = {
+  light: { label: 'LIGHT', desc: 'Pubs et traceurs uniquement, zéro effet visible.', cats: ['ads', 'telemetry'], risks: ['safe'] },
+  balanced: { label: 'BALANCED', desc: 'Pubs, traceurs et bloatware inutile. Recommandé.', cats: ['ads', 'telemetry', 'bloat'], risks: ['safe'] },
+  max: { label: 'MAX', desc: 'Tout le superflu, y compris assistant vocal et services constructeur.', cats: ['ads', 'telemetry', 'bloat', 'assistant'], risks: ['safe', 'caution'] },
+};
+
+function loadDb() {
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'packages.json'), 'utf8'));
+  return raw.packages.map(([pkg, label, cat, risk, brands, note]) => ({ pkg, label, cat, risk, brands, note: note || '' }));
+}
+
+const comps = (out) => [...new Set([...out.matchAll(/^\s*([A-Za-z0-9_.]+)\/[A-Za-z0-9_.$]+\s*$/gm)].map((m) => m[1]))];
+
+async function guards(serial) {
+  const HOME = '-a android.intent.action.MAIN -c android.intent.category.HOME';
+  const [res, all, settings, ime] = await Promise.all([
+    sh(serial, `cmd package resolve-activity --brief ${HOME}`),
+    sh(serial, `cmd package query-activities --brief ${HOME}`),
+    sh(serial, 'cmd package query-activities --brief -a android.settings.SETTINGS'),
+    sh(serial, 'settings get secure default_input_method'),
+  ]);
+  return {
+    home: comps(res)[0] || null,
+    launchers: comps(all).filter((p) => !FALLBACK_HOME.has(p)),
+    settingsHandlers: new Set(comps(settings)),
+    ime: (ime.split('/')[0] || '').trim(),
+  };
+}
+
+function protectReason(pkg, g) {
+  if (CORE_RE.test(pkg)) return 'composant système vital';
+  if (g.settingsHandlers.has(pkg)) return 'gère l\'écran Paramètres';
+  if (g.ime && g.ime === pkg) return 'clavier actif';
+  if (g.launchers.includes(pkg) && g.launchers.filter((p) => p !== pkg).length === 0) {
+    return 'seul launcher disponible — installe d\'abord un autre accueil';
+  }
+  return null;
+}
+
+// Garde-fous « souples » : autorisés seulement si l'appelant les confirme explicitement (opts.confirm).
+// Mises à jour coupées = plus de correctifs de sécurité ; applis de streaming = ce que tu regardes.
+function softReasons(db) {
+  const m = new Map();
+  for (const e of db) {
+    if (e.cat === 'updater') m.set(e.pkg, 'bloque les mises à jour du système (donc les correctifs de sécurité)');
+    else if (e.cat === 'apps') m.set(e.pkg, 'appli de streaming / musique : à ne couper que si tu ne l\'utilises pas');
+  }
+  for (const p of STREAMING_PKGS) if (!m.has(p)) m.set(p, 'appli de streaming / musique : à ne couper que si tu ne l\'utilises pas');
+  return m;
+}
+
+async function scan(serial) {
+  const [info, pkgs, g] = await Promise.all([device.info(serial), device.packages(serial), guards(serial)]);
+  const db = loadDb();
+  const known = new Set(db.map((e) => e.pkg));
+  const soft = softReasons(db);
+  const candidates = db
+    .filter((e) => pkgs.all.has(e.pkg) && (e.brands === '*' || e.brands.includes(info.brandKey)))
+    .map((e) => ({
+      ...e,
+      state: pkgs.disabled.has(e.pkg) ? 'disabled' : 'enabled',
+      protected: protectReason(e.pkg, g),
+      confirm: soft.get(e.pkg) || null,
+    }));
+  // Paquets système inconnus de la base mais au nom évocateur : montrés pour revue manuelle,
+  // jamais présélectionnés.
+  const suspects = [...pkgs.system]
+    .filter((p) => !known.has(p) && SUSPECT_RE.test(p) && !CORE_RE.test(p))
+    .sort()
+    .map((pkg) => ({
+      pkg, label: 'Non répertorié — nom évocateur', cat: 'suspect', risk: 'expert', note: 'À vérifier avant de désactiver.',
+      state: pkgs.disabled.has(pkg) ? 'disabled' : 'enabled', protected: protectReason(pkg, g), confirm: null,
+    }));
+  const profiles = {};
+  for (const [id, p] of Object.entries(PROFILES)) {
+    profiles[id] = {
+      label: p.label, desc: p.desc,
+      pkgs: candidates.filter((c) => !c.protected && c.state === 'enabled' && p.cats.includes(c.cat) && p.risks.includes(c.risk)).map((c) => c.pkg),
+    };
+  }
+  return { brandKey: info.brandKey, home: g.home, launchers: g.launchers, candidates, suspects, profiles };
+}
+
+async function apply(serial, list, opts = {}) {
+  const wanted = [...new Set(list)];
+  if (!wanted.length) return { results: [], journal: null };
+  for (const p of wanted) if (!PKG_RE.test(String(p))) throw new Error(`Liste refusée : « ${String(p).slice(0, 60)} » n'est pas un nom de paquet.`);
+  const confirmed = new Set(Array.isArray(opts.confirm) ? opts.confirm.map(String) : []);
+  const soft = softReasons(loadDb());
+  const [pkgs, g] = await Promise.all([device.packages(serial), guards(serial)]);
+  const results = [];
+  const done = [];
+  let saved = false;
+  // Nombre de launchers restants, mis à jour au fil de l'eau pour ne jamais tous les couper.
+  let launchersLeft = g.launchers.slice();
+  for (const pkg of wanted) {
+    if (!pkgs.all.has(pkg)) { results.push({ pkg, status: 'absent', detail: 'non installé' }); continue; }
+    if (pkgs.disabled.has(pkg)) { results.push({ pkg, status: 'already', detail: 'déjà désactivé' }); continue; }
+    const reason = protectReason(pkg, { ...g, launchers: launchersLeft });
+    if (reason) { results.push({ pkg, status: 'protected', detail: reason }); continue; }
+    if (soft.has(pkg) && !confirmed.has(pkg)) { results.push({ pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
+    const dump = await sh(serial, `dumpsys package ${checkPkg(pkg)}`);
+    if (/android\.permission\.TV_INPUT_HARDWARE/.test(dump)) {
+      results.push({ pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
+      continue;
+    }
+    // Sauvegarde de l'état d'origine AVANT la première désactivation (échec = on s'arrête).
+    if (!saved && !opts.noSnapshot) { await snapshot.ensureOriginal(serial); saved = true; }
+    const out = await sh(serial, `pm disable-user --user 0 ${pkg}`);
+    if (/new state: disabled/.test(out)) {
+      done.push(pkg);
+      launchersLeft = launchersLeft.filter((p) => p !== pkg);
+      results.push({ pkg, status: 'disabled', detail: '' });
+    } else {
+      results.push({ pkg, status: 'failed', detail: out.split('\n')[0].slice(0, 200) });
+    }
+  }
+  // Vérification finale : la touche Home doit toujours mener quelque part. Sinon on annule.
+  let rolledBack = [];
+  if (done.length) {
+    const after = await guards(serial);
+    if (!after.home || !after.launchers.length) {
+      for (const pkg of done.filter((p) => g.launchers.includes(p))) {
+        await sh(serial, `pm enable --user 0 ${pkg}`);
+        rolledBack.push(pkg);
+      }
+      for (const r of results) if (rolledBack.includes(r.pkg)) { r.status = 'rolledback'; r.detail = 'plus aucun accueil valide — réactivé'; }
+    }
+    // Un launcher stock vient d'être coupé : on désigne explicitement FREE_TV comme accueil.
+    else if (done.some((p) => g.launchers.includes(p)) && after.launchers.includes('dev.freetv.launcher')) {
+      await sh(serial, 'cmd package set-home-activity --user 0 dev.freetv.launcher/.MainActivity');
+    }
+  }
+  const kept = done.filter((p) => !rolledBack.includes(p));
+  const file = kept.length ? journal.write(serial, 'debloat', { packages: kept }) : null;
+  // Référence « nettoyée » : sert à détecter ce qu'une mise à jour système a remis en route.
+  if (kept.length && !opts.noSnapshot) {
+    try { await snapshot.saveCleaned(serial); } catch { /* la sauvegarde d'origine existe déjà ; la référence se refera au prochain debloat */ }
+  }
+  return { results, journal: file };
+}
+
+async function enable(serial, list) {
+  const results = [];
+  for (const pkg of [...new Set(list)]) {
+    const out = await sh(serial, `pm enable --user 0 ${checkPkg(pkg)}`);
+    results.push({ pkg, status: /new state: enabled/.test(out) ? 'enabled' : 'failed', detail: out.split('\n')[0].slice(0, 200) });
+  }
+  return { results };
+}
+
+module.exports = { scan, apply, enable, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };

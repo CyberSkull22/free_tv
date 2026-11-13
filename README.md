@@ -1,0 +1,181 @@
+# FREE_TV
+
+Toolkit pour reprendre la main sur une Android TV / Google TV : moins de pubs et de traceurs,
+une TV plus rapide, un audit de sécurité, et un accès direct à toutes tes applis Android.
+Tout passe par ADB en Wi-Fi : pas de root, pas de câble, rien de désinstallé, tout est annulable.
+
+Inspiré de [cleanyourtv](https://github.com/Gathin23/cleanyourtv) (méthode `pm disable-user`,
+garde-fous anti-brick, journal de restauration), avec une interface noir et blanc façon terminal.
+
+## Démarrage
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1   # installe ADB dans vendor\ (une fois)
+.\freetv.cmd                                         # ouvre le tableau de bord
+```
+
+Sur la TV : Paramètres > Préférences de l'appareil > À propos > 7 appuis sur « Build », puis
+Options pour les développeurs > Débogage USB (et Débogage réseau s'il existe). Dans le tableau
+de bord : `FIND TV` ou saisis l'IP, `CONNECT`, puis accepte la fenêtre sur la TV.
+
+Pour essayer sans TV : `node test/demo.js` (TV simulée, http://127.0.0.1:7879).
+
+## Les onglets
+
+| Onglet | Rôle |
+| --- | --- |
+| DEVICE | Connexion, appairage Google TV, état RAM / stockage |
+| DEBLOAT | Désactive pubs, traceurs, bloatware. Profils LIGHT / BALANCED / MAX, puis réglage ligne par ligne |
+| PRIVACY | DNS anti-pub chiffré (AdGuard, Mullvad ou le tien), réglages système, liste des réglages à faire à la télécommande |
+| PERF | Diagnostic de lenteur chiffré, animations, vidage des caches, optimisation profonde |
+| SECURITY | Audit noté sur 100 (ADB, correctifs, firmware, Play Protect, sources inconnues…), verrouillage d'ADB |
+| APPS | Toutes les applis (TV et « téléphone »), lancer / arrêter / désinstaller, installer un APK, launcher FREE_TV |
+| REMOTE | Télécommande et clavier depuis le PC, capture de l'écran |
+| BACKUP | Sauvegarde complète de la TV, contrôle après une mise à jour système, mises à jour autorisées |
+| UNDO | Journal de chaque changement, restauration en un clic |
+
+La même chose existe en ligne de commande : `.\freetv.cmd help`.
+
+## Sauvegarde et mises à jour
+
+Comme `recovery.py` de cleanyourtv, FREE_TV écrit l'état de la TV **avant** son premier changement
+(un échec de sauvegarde stoppe l'opération). Les fichiers sont dans `backups/snapshots/` :
+
+| Fichier | Contenu |
+| --- | --- |
+| `original-<tv>.json` | État avant le tout premier changement. Jamais écrasé. |
+| `cleaned-<tv>.json` | État voulu après ton dernier debloat. Sert de référence après une mise à jour. |
+| `snapshot-<date>.json` | Tes sauvegardes manuelles : `freetv backup avant-mise-a-jour` |
+
+Chaque fichier contient l'état de tous les paquets (actif / désactivé), l'accueil par défaut, les
+réglages touchés par FREE_TV (animations, DNS privé, scans…) et la liste de tes applis installées.
+Copie-les hors du dossier du projet pour les garder (`freetv backup --out F:\\ma-tv.json`).
+
+```powershell
+.\freetv.cmd backup avant-mise-a-jour   # sauvegarde complète
+.\freetv.cmd check                      # compare la TV à la référence (code 1 s'il y a des différences)
+.\freetv.cmd check --report             # idem + rapport daté dans backups/reports/
+.\freetv.cmd sync                       # remet la TV dans cet état (mêmes garde-fous que debloat)
+.\freetv.cmd sync --original            # retour à l'état d'avant FREE_TV
+.\freetv.cmd updates                    # les mises à jour sont-elles possibles ?
+.\freetv.cmd updates --allow            # réactive les services de mise à jour coupés
+.\freetv.cmd update                     # met à jour FREE_TV lui-même (git pull --ff-only)
+```
+
+**Mises à jour de la TV.** Le Play Store, les services Google et `configupdater` ne sont jamais
+désactivés : les applis (Netflix, Deezer…) se mettent à jour normalement. Les services de mise à
+jour du firmware (Xiaomi, Fire OS) ne sont dans aucun profil et demandent une confirmation explicite.
+Après une mise à jour système, les paquets nettoyés peuvent être remis en route et le launcher
+remplacé : `freetv check` le montre (et signale le changement de firmware depuis la sauvegarde),
+`freetv sync` réapplique ton nettoyage et écrit un rapport avant / après dans `backups/reports/`. Pour installer un firmware
+alors que l'updater est coupé : `updates --allow`, mise à jour, redémarrage, puis `sync`.
+
+**Mises à jour de FREE_TV.** `freetv update` fait un `git pull --ff-only` (refusé s'il y a des
+modifications locales) et récupère aussi les nouvelles listes de paquets. `setup.ps1 -Update`
+remplace ADB par la dernière version, après vérification de la signature Google.
+
+## Netflix, Deezer, Spotify, Prime, Disney+…
+
+- Aucun profil ne désactive une appli de streaming. Les désactiver à la main demande une
+  confirmation nommée, et l'activation Netflix (`com.netflix.partner.activation`) est verrouillée.
+- `freetv streaming` (ou APPS > Streaming) montre pour chaque appli : installée, active, lançable,
+  et si ses serveurs répondent avec ton DNS. `--fix` réactive ce qui aurait été coupé.
+- **DNS anti-pub** : FREE_TV teste les serveurs de streaming avant et après le changement et
+  **annule tout seul** si le filtre en bloque un qui répondait avant. `--force` pour passer outre.
+- Le launcher FREE_TV lance ces applis comme n'importe quelle autre (écran TV ou Android).
+
+Limite : tout ceci est vérifié contre une TV simulée, pas contre une vraie. Un ping qui répond
+prouve que le nom se résout, pas que Netflix accepte de lire (comptes, DRM, région).
+
+## Le launcher FREE_TV
+
+Accueil monochrome « brutaliste » pour la TV (`launcher/`, design n°05 de `design-lab/`) :
+heure et date en gros, favoris en grandes tuiles, toutes les applis (TV et Android) dessous,
+applis masquables, deux bandeaux défilants en bas (infos ProPublica, mini-bourse) et un écran
+**Paramètres** à la télécommande. Quelques fichiers Java, aucune dépendance.
+
+Version 1.1 (écrite le 2026-11-13, **pas encore compilée ni testée sur une TV**) :
+
+| Écran | Contenu |
+| --- | --- |
+| Accueil | recherche (touche RECHERCHE, lettres, voix), tri (nom, installation, mise à jour, catégorie, perso), filtre TV / Android, sections RÉCENTES et NOUVELLES, déplacement des applis (MENU > Déplacer), CH+/CH- pour changer de section, touches 1-9 = favoris, touches de couleur configurables |
+| Apparence | 4 thèmes noir et blanc (sombre, clair, contraste élevé, OLED), taille du texte et des tuiles, colonnes, lignes de favoris, 3 dispositions, fonds (grille, trame, points, diagonales, image USB), fond animé, transparence, sons de navigation |
+| Panneau rapide | touche ROUGE : volume / muet, réseau, Bluetooth, HDMI, TV en direct, Play Store, économiseur, écran noir… + état (réseau, stockage, mémoire, température) ; raccourcis au choix |
+| Entrées / HDMI | sources du TV Input Framework, état, renommage, dernière source au démarrage, état HDMI-CEC |
+| Réglages Android | raccourci direct vers chaque sous-menu (Wi-Fi, Ethernet, VPN, Bluetooth, affichage, son, langue, date, clavier, comptes, stockage, applis, accessibilité, confidentialité, sécurité, développeurs, mise à jour système, réinitialisation…) |
+| Infos système | appareil, firmware, processeur, GPU, température, RAM, stockage, sortie vidéo, HDR, son et formats (Dolby, DTS), réseau détaillé (DNS, signal, Ethernet), Bluetooth (bascule, appareils), veille de l'écran, luminosité, journal, rapport exportable |
+| Vie privée | qui a le micro, la localisation, l'usage, le démarrage auto, les sources inconnues… lien direct vers chaque fiche |
+| Fichiers USB | parcourir clés et disques, ouvrir vidéos / musique / photos dans le lecteur de la TV, installer un APK |
+| Installer un APK | SHA-256 du fichier, comparaison avec l'empreinte publiée, certificat du signataire, même signataire que l'appli installée, version, autorisations ; sert aussi à mettre à jour le launcher depuis une clé USB |
+| Économiseur | après 5 à 60 min d'inactivité : horloge mobile (anti-marquage OLED), horloge + date, photo, animé, écran noir ; aussi proposé comme économiseur système |
+| Contrôle parental | code PIN (haché), applis verrouillées, paramètres protégés, mode enfant |
+| Récupération | journal local, mode sans échec après 3 plantages en 5 min (réseau, fond et démarrage auto coupés), lien vers l'accueil d'origine |
+
+Limites : Android interdit à une appli normale de choisir la résolution, la sortie audio ou de piloter
+le HDMI-CEC ; ces lignes ouvrent les réglages du constructeur. Le nom du Wi-Fi reste masqué (il faudrait
+la localisation, non demandée). Interface en français uniquement.
+
+**Réseau.** Le réglage `INTERNET` est sur **NON par défaut** : tant qu'il l'est, le launcher
+n'ouvre aucune connexion. Sur OUI, trois requêtes seulement partent (`Feeds.java`), sans
+identifiant ni liste d'applis : le flux RSS (ProPublica, ou ton flux https), les cours
+(endpoint public non officiel de Yahoo Finance, il peut changer) et la météo (Open-Meteo).
+Android ne permet pas de retirer une permission à l'exécution : l'APK déclare `INTERNET`. Pour un
+launcher strictement hors ligne, supprime cette ligne du manifeste et `Feeds.java`, puis recompile.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1 -Launcher   # SDK Android minimal (~250 Mo)
+powershell -ExecutionPolicy Bypass -File launcher\build.ps1    # produit launcher\build\freetv-launcher.apk
+```
+
+`build.ps1` lit la version dans `Version.java` et affiche l'empreinte SHA-256 de l'APK (à comparer
+dans l'écran « Installer un APK » de la TV lors d'une mise à jour par clé USB).
+
+Puis onglet APPS > « Installer le launcher ». Si la touche Home ouvre encore l'accueil d'origine,
+désactive celui-ci dans DEBLOAT (catégorie `launcher`) : c'est autorisé dès qu'un second launcher
+est installé.
+
+## Ce qui te protège
+
+- **Jamais désactivés** : système, Paramètres, Play Store et services Google, clavier actif,
+  pilotes HDMI / tuner (`TV_INPUT_HARDWARE`), couches MediaTek / Amlogic / Realtek, assistant
+  de configuration Google TV. La liste est dans `src/debloat.js` (`CORE_RE`).
+- **Launcher** : l'accueil ne peut pas être coupé s'il est le seul ; après coup, si la touche
+  Home ne mène plus nulle part, le changement est annulé automatiquement.
+- **DNS** : après activation, une résolution est testée depuis la TV ; en cas d'échec le réglage
+  précédent est remis.
+- **Journal** : chaque action écrit l'état d'avant dans `backups/`, et une sauvegarde complète de
+  l'état d'origine est écrite avant le premier changement.
+- **Garde-fous souples** : applis de streaming et services de mise à jour ne se désactivent qu'avec
+  une confirmation explicite, jamais via un profil.
+- **Tableau de bord** : écoute uniquement sur 127.0.0.1, jeton aléatoire par session, en-tête
+  Host vérifié. Les commandes partent en tableau d'arguments, les noms de paquets sont validés.
+- **ADB** : `setup.ps1` n'accepte `adb.exe` que si sa signature Google est valide. Pense à
+  `Verrouiller ADB` (onglet SECURITY) en fin de session.
+
+En dernier recours, Paramètres > Applis sur la TV permet de réactiver un paquet à la
+télécommande, et une réinitialisation d'usine remet tout à zéro.
+
+**Réinitialisation d'usine (procédure).** Elle efface applis, comptes et réglages ; les sauvegardes
+FREE_TV restent sur le PC. 1) `freetv backup avant-reset` et copie le fichier hors du projet.
+2) Sur la TV : Paramètres > Préférences de l'appareil > À propos (ou Système) > Réinitialiser
+(raccourci : launcher > RÉGLAGES ANDROID > RÉINITIALISATION). Si la TV ne démarre plus : mode
+recovery du constructeur (souvent bouton d'alimentation maintenu au branchement), puis « Wipe data /
+factory reset ». 3) Après l'assistant Google : réactiver le débogage, `freetv sync` pour retrouver
+le nettoyage, réinstaller le launcher.
+
+## Limites connues
+
+- Le DNS ne retire pas les pubs intégrées aux vidéos YouTube.
+- Identifiant publicitaire et diagnostics Google se règlent à la télécommande (voir PRIVACY).
+- Les listes de paquets (`data/packages.json`) couvrent le socle Google et Xiaomi, Sony,
+  Philips, TCL, Fire TV, Shield. Pour les autres marques, la section « À vérifier » de DEBLOAT
+  repère les paquets au nom évocateur, sans jamais les cocher d'office.
+- Samsung (Tizen), LG (webOS), Roku et Hisense VIDAA ne sont pas des Android TV : pas d'ADB.
+
+## Tests
+
+```powershell
+npm test
+```
+
+Les tests tournent contre un faux ADB (`test/mock-adb.js`) : aucune TV requise.

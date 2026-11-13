@@ -1,0 +1,189 @@
+package dev.freetv.launcher;
+
+import android.content.SharedPreferences;
+import android.util.Xml;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.xmlpull.v1.XmlPullParser;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Seul fichier qui touche au réseau. Il ne s'exécute que si le réglage INTERNET est sur OUI.
+ * Trois sources, toutes gratuites et sans clé : un flux RSS (ProPublica par défaut),
+ * l'endpoint public de graphiques de Yahoo Finance (cours, non officiel : il peut changer)
+ * et Open-Meteo (météo, open source).
+ * Rien d'autre ne sort : ni liste d'applis, ni identifiant, ni réglage.
+ */
+final class Feeds {
+
+    static final String PROPUBLICA = "https://www.propublica.org/feeds/propublica/main";
+    static final String[] SYMS = {"AAPL", "MSFT", "CAC40", "BTC", "EUR/USD", "OR", "NVDA", "TSLA", "ETH", "S&P500", "DAX", "PETROLE"};
+    private static final String[] YAHOO = {"AAPL", "MSFT", "^FCHI", "BTC-USD", "EURUSD=X", "GC=F", "NVDA", "TSLA", "ETH-USD", "^GSPC", "^GDAXI", "CL=F"};
+    static final String[] CITIES = {"PARIS", "LYON", "MARSEILLE", "BRUXELLES", "GENEVE", "MONTREAL"};
+    private static final double[] LAT = {48.85, 45.76, 43.30, 50.85, 46.20, 45.50};
+    private static final double[] LON = {2.35, 4.84, 5.37, 4.35, 6.14, -73.57};
+    private static final String UA = "Mozilla/5.0 (Linux; Android 11; TV) FREE_TV/1.0";
+
+    private Feeds() {
+    }
+
+    // ------------------------------------------------------------------ orchestration
+
+    /** À appeler hors du thread principal. Renvoie true si une donnée affichée a changé. */
+    static boolean refresh(Cfg cfg, boolean force) {
+        if (!cfg.net()) {
+            return false;
+        }
+        SharedPreferences p = cfg.prefs();
+        long now = System.currentTimeMillis();
+        boolean changed = false;
+
+        String url = cfg.newsUrl();
+        if (cfg.news() && url.startsWith("https://")
+            && (force || now - p.getLong("t_news", 0) > cfg.nfreqMs() || !url.equals(p.getString("u_news", "")))) {
+            try {
+                List<String> t = news(url, 10);
+                p.edit().putString("c_news", join(t)).putString("u_news", url).putLong("t_news", now).apply();
+                changed = true;
+            } catch (Exception e) {
+                p.edit().putLong("t_news", now - cfg.nfreqMs() + 120000L).apply(); // nouvel essai dans 2 min
+            }
+        }
+
+        List<Integer> idx = cfg.watchIdx();
+        String key = idx.toString();
+        if (cfg.bourse() && !idx.isEmpty()
+            && (force || now - p.getLong("t_quotes", 0) > cfg.bfreqMs() || !key.equals(p.getString("u_quotes", "")))) {
+            List<String> lines = new ArrayList<String>();
+            for (int i : idx) {
+                try {
+                    lines.add(quote(i));
+                } catch (Exception ignored) {
+                    // un symbole en échec n'empêche pas les autres
+                }
+            }
+            if (lines.isEmpty()) {
+                p.edit().putLong("t_quotes", now - cfg.bfreqMs() + 120000L).apply();
+            } else {
+                p.edit().putString("c_quotes", join(lines)).putString("u_quotes", key).putLong("t_quotes", now).apply();
+                changed = true;
+            }
+        }
+
+        String city = String.valueOf(cfg.get(Cfg.CITY));
+        if (cfg.weather()
+            && (force || now - p.getLong("t_wx", 0) > 1800000L || !city.equals(p.getString("u_wx", "")))) {
+            try {
+                p.edit().putString("c_wx", weather(cfg.get(Cfg.CITY))).putString("u_wx", city).putLong("t_wx", now).apply();
+                changed = true;
+            } catch (Exception e) {
+                p.edit().putLong("t_wx", now - 1800000L + 120000L).apply();
+            }
+        }
+        return changed;
+    }
+
+    // ------------------------------------------------------------------ sources
+
+    static List<String> news(String url, int max) throws Exception {
+        String xml = http(url);
+        XmlPullParser x = Xml.newPullParser();
+        x.setInput(new StringReader(xml));
+        List<String> out = new ArrayList<String>();
+        boolean inItem = false;
+        for (int ev = x.getEventType(); ev != XmlPullParser.END_DOCUMENT && out.size() < max; ev = x.next()) {
+            if (ev == XmlPullParser.START_TAG) {
+                String n = x.getName();
+                if ("item".equals(n) || "entry".equals(n)) {
+                    inItem = true;
+                } else if (inItem && "title".equals(n)) {
+                    String t = x.nextText().replace('\n', ' ').trim();
+                    if (!t.isEmpty()) {
+                        out.add(t);
+                    }
+                }
+            } else if (ev == XmlPullParser.END_TAG && ("item".equals(x.getName()) || "entry".equals(x.getName()))) {
+                inItem = false;
+            }
+        }
+        if (out.isEmpty()) {
+            throw new IOException("flux vide");
+        }
+        return out;
+    }
+
+    /** Renvoie « SYMBOLE|prix|variation en % » (variation depuis la clôture précédente). */
+    static String quote(int i) throws Exception {
+        String body = http("https://query1.finance.yahoo.com/v8/finance/chart/"
+            + java.net.URLEncoder.encode(YAHOO[i], "UTF-8") + "?range=1d&interval=1d");
+        JSONArray res = new JSONObject(body).getJSONObject("chart").getJSONArray("result");
+        JSONObject meta = res.getJSONObject(0).getJSONObject("meta");
+        double price = meta.getDouble("regularMarketPrice");
+        double prev = meta.optDouble("chartPreviousClose", price);
+        double pct = prev == 0 ? 0 : (price - prev) / prev * 100.0;
+        return SYMS[i] + "|" + fmt(price) + "|" + String.format(Locale.ROOT, "%.1f", pct);
+    }
+
+    static String weather(int city) throws Exception {
+        String body = http("https://api.open-meteo.com/v1/forecast?latitude=" + LAT[city] + "&longitude=" + LON[city]
+            + "&current=temperature_2m");
+        double t = new JSONObject(body).getJSONObject("current").getDouble("temperature_2m");
+        return String.valueOf(Math.round(t));
+    }
+
+    // ------------------------------------------------------------------ utilitaires
+
+    static String fmt(double v) {
+        if (v >= 1000) {
+            return String.format(Locale.ROOT, "%,.0f", v).replace(',', ' ');
+        }
+        return String.format(Locale.ROOT, v >= 10 ? "%.2f" : "%.3f", v);
+    }
+
+    static String join(List<String> l) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : l) {
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(s);
+        }
+        return sb.toString();
+    }
+
+    private static String http(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(10000);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Accept", "application/xml,application/json,*/*");
+            if (c.getResponseCode() != 200) {
+                throw new IOException("HTTP " + c.getResponseCode());
+            }
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > 2 * 1024 * 1024) {
+                    throw new IOException("réponse trop grosse");
+                }
+            }
+            return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+}

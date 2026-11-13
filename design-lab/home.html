@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FREE_TV — Accueil TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=VT323&family=Special+Elite&family=UnifrakturCook:wght@700&family=Share+Tech+Mono&family=Bebas+Neue&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: #fff; font: 13px/1.5 "IBM Plex Mono", Consolas, monospace; }
+header.top { padding: 18px 28px 12px; border-bottom: 2px solid #fff; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+header.top h1 { margin: 0; font-size: 18px; letter-spacing: 3px; } header.top p { margin: 0; color: #8c8c8c; flex: 1; min-width: 260px; } header.top a { color: #fff; }
+.top2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 26px; padding: 22px 28px; align-items: start; }
+@media (max-width: 1100px) { .top2 { grid-template-columns: 1fr; } .pvbox { position: static !important; } }
+.pvbox { position: sticky; top: 14px; }
+.pvh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .pvh b { flex: 1; letter-spacing: 2px; } .pvh button { background: #000; color: #fff; border: 2px solid #fff; font: inherit; font-weight: 700; padding: 0 12px; cursor: pointer; } .pvh button:hover { background: #fff; color: #000; }
+.pvc { color: #8c8c8c; margin: 8px 0 0; }
+.scr { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #333; background: #000; }
+.cv { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; color: #fff; font: 20px/1.3 "IBM Plex Mono", Consolas, monospace; background: inherit; }
+.cv * { box-sizing: border-box; }
+.inv .cv { filter: invert(1); }
+.sx { font-size: .26em; letter-spacing: 0; font-weight: 400; vertical-align: top; margin-left: .2em; white-space: nowrap; }
+@keyframes bl { 50% { opacity: 0; } } .bl { animation: bl 1s steps(2) infinite; }
+@keyframes mq { to { transform: translateX(-50%); } } .mq { overflow: hidden; white-space: nowrap; } .mq > span { display: inline-block; animation: mq var(--mqs, 40s) linear infinite; }
+body.noanim *, body.noanim *::before, body.noanim *::after { animation: none !important; }
+.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* PARAMÈTRES */
+.set { border: 2px solid #fff; box-shadow: 6px 6px 0 #333; }
+.set > h2 { margin: 0; background: #fff; color: #000; padding: 4px 14px; font-size: 14px; letter-spacing: 4px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .set > h2 button { background: none; border: 2px solid #000; font: inherit; font-weight: 700; cursor: pointer; padding: 0 8px; } .set > h2 button:hover { background: #000; color: #fff; }
+.set > p { margin: 0; padding: 8px 14px; color: #8c8c8c; border-bottom: 1px dashed #444; }
+.grp { border-bottom: 1px dashed #444; padding: 10px 14px 12px; } .grp h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 3px; color: #8c8c8c; }
+.rw { display: flex; justify-content: space-between; gap: 10px; padding: 3px 6px; margin: 0 -6px; cursor: pointer; user-select: none; } .rw:hover { background: #fff; color: #000; } .rw .v { font-weight: 700; text-align: right; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; } .chip { border: 2px solid #fff; padding: 0 8px; cursor: pointer; user-select: none; } .chip.on { background: #fff; color: #000; font-weight: 700; } .chip:hover { outline: 2px solid #8c8c8c; }
+.grp small { display: block; color: #8c8c8c; margin-top: 6px; line-height: 1.3; }
+.set pre { margin: 0; padding: 10px 14px; color: #8c8c8c; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* GALERIE */
+.hh { margin: 6px 28px 0; font-size: 13px; letter-spacing: 3px; color: #8c8c8c; }
+.wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px 20px; padding: 14px 28px 70px; }
+.card { cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 240px; } .card .scr { border: 2px solid #333; } .card:hover .scr { border-color: #8c8c8c; } .card.cur .scr { border: 2px solid #fff; outline: 3px solid #fff; outline-offset: 2px; }
+.meta { padding-top: 8px; font-size: 12px; line-height: 1.35; } .meta b { letter-spacing: 2px; display: block; } .card.cur .meta b { background: #fff; color: #000; padding: 0 6px; display: inline-block; } .meta span { color: #8c8c8c; }
+
+/* 1 TUI */
+.d1 .cv { padding: 14px 20px; } .d1 pre { margin: 0; font: 16px/21px "Cascadia Mono", "IBM Plex Mono", Consolas, monospace; } .d1 i { font-style: normal; background: #fff; color: #000; }
+/* 2 FLIPPER */
+.d2 { background: #1a1a1a; } .d2 .cv { font-family: "Pixelify Sans", monospace; }
+.d2 .lcd { position: absolute; left: 60px; top: 50px; width: 840px; height: 440px; background: #fff; color: #000; border: 8px solid #000; outline: 3px solid #fff; padding: 6px; display: flex; flex-direction: column; }
+.d2 .sbar { background: #000; color: #fff; display: flex; justify-content: space-between; padding: 2px 10px; font-size: 20px; margin: -6px -6px 6px; }
+.d2 .top { display: flex; align-items: center; gap: 30px; } .d2 .clk { font: 700 124px/1 "Pixelify Sans"; letter-spacing: -2px; } .d2 .dt { font-size: 30px; line-height: 1.15; }
+.d2 .g { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 10px; margin-top: 8px; flex: 1; }
+.d2 .ap { border: 4px solid #000; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 24px; min-width: 0; } .d2 .ap b { font-size: 30px; min-width: 34px; } .d2 .ap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d2 .ap.cur { background: #000; color: #fff; }
+.d2 .tk { border-top: 4px solid #000; margin-top: 8px; padding-top: 4px; font-size: 22px; } .d2 .tk div { height: 28px; overflow: hidden; white-space: nowrap; }
+/* 3 GAZETTE */
+.d3 { background: #f1efe9; } .d3 .cv { color: #111; font-family: Georgia, "Times New Roman", serif; padding: 14px 28px; }
+.d3 .mast { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 4px double #111; padding-bottom: 4px; } .d3 .mast h1 { font: 700 60px/1 "UnifrakturCook", Georgia, serif; margin: 0; } .d3 .mast .ed { font: 700 34px Georgia, serif; text-align: right; line-height: 1; } .d3 .mast .ed small { display: block; font: 12px "IBM Plex Mono", monospace; letter-spacing: 2px; }
+.d3 .dl { display: flex; justify-content: space-between; font: 14px "IBM Plex Mono", monospace; letter-spacing: 2px; border-bottom: 1px solid #111; padding: 3px 0; text-transform: uppercase; }
+.d3 .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0; } .d3 .ap { border: 3px solid #111; padding: 8px 12px; height: 92px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; } .d3 .ap b { font: 400 18px "IBM Plex Mono", monospace; } .d3 .ap span { font: 900 30px/1 Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d3 .ap.cur { background: #111; color: #f1efe9; }
+.d3 .ns { display: grid; gap: 0; border-top: 2px solid #111; } .d3 .ns div { padding: 6px 12px; border-right: 1px solid #111; font-size: 19px; line-height: 1.15; font-weight: 700; } .d3 .ns div:last-child { border: 0; } .d3 .ns small { display: block; font: 11px "IBM Plex Mono", monospace; letter-spacing: 2px; font-weight: 400; }
+.d3 .tp { position: absolute; left: 28px; right: 28px; bottom: 12px; background: #111; color: #f1efe9; font: 18px/32px "IBM Plex Mono", monospace; padding: 0 10px; white-space: nowrap; overflow: hidden; }
+/* 4 SWISS */
+.d4 { background: #fff; } .d4 .cv { color: #000; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.d4 .l { position: absolute; left: 30px; top: 18px; width: 470px; } .d4 .clk { font: 400 140px/1 "Archivo Black", "Arial Black", sans-serif; letter-spacing: -8px; margin-left: -6px; white-space: nowrap; } .d4 .dt { font: 700 36px/1.1 Arial, sans-serif; letter-spacing: -1px; margin-top: 18px; } .d4 .dt small { display: block; font: 400 20px Arial; letter-spacing: 0; margin-top: 6px; }
+.d4 .r { position: absolute; left: 520px; right: 30px; top: 18px; } .d4 .ap { display: grid; grid-template-columns: 40px 1fr 30px; border-top: 2px solid #000; height: 49px; align-items: center; font: 700 30px Arial, sans-serif; letter-spacing: -1px; } .d4 .ap b { font: 400 16px Arial; } .d4 .ap.cur span::before { content: ""; display: inline-block; width: 18px; height: 18px; background: #000; margin-right: 10px; }
+.d4 .b { position: absolute; left: 30px; right: 30px; bottom: 16px; border-top: 8px solid #000; padding-top: 6px; font: 400 19px/1.3 Arial, sans-serif; } .d4 .b b { margin-right: 8px; } .d4 .b .t { margin-top: 4px; font: 700 17px "IBM Plex Mono", monospace; display: flex; justify-content: space-between; }
+/* 5 BRUTALIST */
+.d5 { background: #fff; } .d5 .cv { color: #000; font-family: "Times New Roman", serif; padding: 14px 20px; }
+.d5 .hd { display: flex; gap: 18px; align-items: stretch; } .d5 .clk { background: #000; color: #fff; font: 900 128px/1 Arial, sans-serif; padding: 0 16px; letter-spacing: -6px; white-space: nowrap; } .d5 .dt { border: 6px solid #000; flex: 1; padding: 6px 14px; font: 900 40px/1.05 Arial, sans-serif; text-transform: uppercase; display: flex; flex-direction: column; justify-content: center; } .d5 .dt small { font: 700 20px Arial; }
+.d5 .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 18px; } .d5 .ap { border: 6px solid #000; box-shadow: 8px 8px 0 #000; height: 94px; padding: 6px 12px; font: 900 28px/1.05 Arial, sans-serif; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; } .d5 .ap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d5 .ap b { font-size: 24px; } .d5 .ap.cur { background: #000; color: #fff; }
+.d5 .m { position: absolute; left: 0; right: 0; border: 6px solid #000; border-left: 0; border-right: 0; font: 700 24px/1.6 Arial, sans-serif; background: #fff; } .d5 .m.k { background: #000; color: #fff; }
+/* 6 BLUEPRINT */
+.d6 { background: #000; } .d6 .cv { background: #000 linear-gradient(#1c1c1c 1px, transparent 1px) 0 0/20px 20px, linear-gradient(90deg, #1c1c1c 1px, transparent 1px) 0 0/20px 20px; font-family: "Share Tech Mono", monospace; border: 2px solid #fff; }
+.d6 .clk { position: absolute; left: 50px; top: 40px; font-size: 150px; line-height: 1; letter-spacing: 6px; white-space: nowrap; } .d6 .dm { position: absolute; left: 50px; top: 14px; width: 400px; border-top: 1px solid #fff; font-size: 14px; text-align: center; } .d6 .dm::before, .d6 .dm::after { content: ""; position: absolute; top: -4px; width: 1px; height: 9px; background: #fff; } .d6 .dm::before { left: 0; } .d6 .dm::after { right: 0; }
+.d6 .dt { position: absolute; left: 50px; top: 195px; font-size: 26px; letter-spacing: 2px; }
+.d6 .g { position: absolute; left: 50px; top: 250px; width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; } .d6 .ap { border: 1px solid #fff; height: 100px; position: relative; padding: 12px; font-size: 18px; white-space: nowrap; overflow: hidden; } .d6 .ap::before { content: attr(data-n); position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border: 1px solid currentColor; text-align: center; font-size: 14px; line-height: 22px; border-radius: 50%; } .d6 .ap b { display: block; font-size: 38px; font-weight: 400; } .d6 .ap.cur { background: #fff; color: #000; }
+.d6 .tb { position: absolute; right: 24px; top: 24px; width: 250px; border: 2px solid #fff; font-size: 15px; } .d6 .tb div { border-bottom: 1px solid #fff; padding: 4px 8px; } .d6 .tb div:last-child { border: 0; } .d6 .tb h6 { margin: 0; font-size: 15px; background: #fff; color: #000; padding: 3px 8px; font-weight: 400; letter-spacing: 3px; }
+.d6 .ct { position: absolute; left: 50px; right: 24px; bottom: 20px; border-top: 1px solid #fff; padding-top: 6px; display: flex; justify-content: space-between; font-size: 17px; }
+.d6 .nw { position: absolute; right: 24px; top: 238px; width: 250px; font-size: 15px; line-height: 1.25; border: 1px solid #fff; padding: 8px; }
+/* 7 RECEIPT */
+.d7 { background: #000; } .d7 .cv { background: #000 repeating-linear-gradient(90deg, #111 0 1px, #000 1px 10px); }
+.d7 .p { position: absolute; top: 14px; width: 440px; height: 540px; background: #fafafa; color: #111; font: 18px/1.3 "Share Tech Mono", "Courier New", monospace; padding: 14px 24px; } .d7 .p1 { left: 36px; } .d7 .p2 { right: 36px; } .d7 .p1.solo { left: 260px; }
+.d7 h3 { margin: 0; text-align: center; font: 700 36px/1 "Share Tech Mono", monospace; letter-spacing: 6px; } .d7 .c { text-align: center; } .d7 hr { border: 0; border-top: 2px dashed #111; margin: 8px 0; }
+.d7 .clk { font: 700 92px/1 "Share Tech Mono", monospace; text-align: center; letter-spacing: 2px; white-space: nowrap; } .d7 .r { display: flex; align-items: baseline; font-size: 26px; line-height: 1.5; } .d7 .r i { flex: 1; border-bottom: 3px dotted #111; margin: 0 6px 6px; } .d7 .r.cur { background: #111; color: #fafafa; padding: 0 6px; margin: 0 -6px; } .d7 .r.cur i { border-color: #fafafa; }
+.d7 .n { font-size: 18px; line-height: 1.2; margin-bottom: 8px; } .d7 .bc { height: 36px; margin: 8px 14px; background: repeating-linear-gradient(90deg, #111 0 3px, #fafafa 3px 5px, #111 5px 6px, #fafafa 6px 10px, #111 10px 12px, #fafafa 12px 13px); }
+/* 8 NORTON */
+.d8 .cv { font: 20px/1.25 "IBM Plex Mono", monospace; display: flex; flex-direction: column; }
+.d8 .mn { background: #fff; color: #000; padding: 2px 12px; font-weight: 700; white-space: nowrap; overflow: hidden; } .d8 .pn { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 10px 8px; min-height: 0; }
+.d8 .pa { border: 4px double #fff; position: relative; padding: 18px 10px 6px; min-width: 0; } .d8 .pa > b { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #000; padding: 0 10px; } .d8 .ap { display: flex; justify-content: space-between; font-size: 27px; line-height: 1.5; padding: 0 8px; } .d8 .ap.cur { background: #fff; color: #000; } .d8 .ap b { font-weight: 400; opacity: .6; }
+.d8 .clk { font: 120px/0.9 "VT323", monospace; text-align: center; white-space: nowrap; } .d8 .dt { text-align: center; font-size: 24px; margin-bottom: 10px; } .d8 .nn { font-size: 17px; line-height: 1.25; margin-top: 6px; } .d8 .fk { display: flex; } .d8 .fk span { flex: 1; font-size: 15px; white-space: nowrap; overflow: hidden; padding-right: 4px; } .d8 .fk b { background: #fff; color: #000; margin-right: 3px; padding: 0 3px; }
+/* 9 CRT */
+.d9 { background: #040404; } .d9 .cv { background: #040404; color: #eee; font: 30px/1 "VT323", monospace; padding: 22px 36px; text-shadow: 0 0 4px #fff, 0 0 16px rgba(255,255,255,.55); animation: fk 4s infinite steps(1); }
+@keyframes fk { 0%, 100% { opacity: 1; } 47% { opacity: .96; } 48% { opacity: .88; } 49% { opacity: 1; } }
+.d9 .cv::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.34) 0 2px, transparent 2px 5px); pointer-events: none; z-index: 3; } .d9 .cv::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.85) 100%); pointer-events: none; z-index: 3; }
+.d9 .clk { font-size: 190px; line-height: .8; letter-spacing: 8px; white-space: nowrap; } .d9 .dt { font-size: 38px; position: absolute; right: 50px; top: 54px; text-align: right; } .d9 .g { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 26px; font-size: 36px; line-height: 1.5; } .d9 .g div { overflow: hidden; white-space: nowrap; } .d9 u { text-decoration: none; background: #eee; color: #000; text-shadow: none; padding: 0 6px; } .d9 .nw { margin-top: 18px; border-top: 2px dashed #888; padding-top: 8px; font-size: 27px; }
+/* 10 SCOPE */
+.d10 .cv { font-family: "Share Tech Mono", monospace; } .d10 svg { position: absolute; left: 14px; top: 14px; } .d10 text { font-family: "Share Tech Mono", monospace; fill: #fff; font-size: 15px; }
+.d10 .rt { position: absolute; right: 14px; top: 14px; width: 270px; } .d10 .clk { font-size: 82px; line-height: 1; border: 2px solid #fff; padding: 0 8px; letter-spacing: 2px; text-align: center; white-space: nowrap; } .d10 .dt { text-align: center; font-size: 18px; margin: 3px 0 8px; } .d10 .ap { border: 2px solid #fff; height: 41px; margin-bottom: 7px; font-size: 24px; padding: 0 10px; display: flex; justify-content: space-between; align-items: center; } .d10 .ap.cur { background: #fff; color: #000; font-weight: 700; }
+.d10 .nw { position: absolute; left: 14px; width: 650px; bottom: 12px; border: 1px solid #fff; padding: 2px 8px; font-size: 18px; }
+/* 11 MAC */
+.d11 { background: #fff repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0/4px 4px; } .d11 .cv { background: transparent; color: #000; font: 20px/1.2 "Pixelify Sans", monospace; }
+.d11 .mb { background: #fff; border-bottom: 3px solid #000; padding: 2px 14px; display: flex; gap: 22px; font-weight: 700; font-size: 22px; } .d11 .mb span:last-child { margin-left: auto; }
+.d11 .w { position: absolute; background: #fff; border: 3px solid #000; box-shadow: 4px 4px 0 #000; } .d11 .tb { height: 26px; border-bottom: 3px solid #000; background: repeating-linear-gradient(#000 0 2px, #fff 2px 4px); text-align: center; } .d11 .tb b { background: #fff; padding: 0 10px; line-height: 24px; display: inline-block; font-size: 18px; }
+.d11 .ic { position: absolute; width: 124px; text-align: center; } .d11 .ic .im { width: 84px; height: 72px; margin: 0 auto 4px; background: #fff; border: 3px solid #000; box-shadow: 3px 3px 0 #000; font: 700 44px/66px "Pixelify Sans"; } .d11 .ic span { background: #fff; padding: 0 5px; font-size: 18px; } .d11 .ic.cur .im { background: #000; color: #fff; } .d11 .ic.cur span { background: #000; color: #fff; }
+/* 12 RPG */
+.d12 .cv { font-family: "Pixelify Sans", monospace; font-size: 24px; padding: 12px; display: grid; grid-template-columns: 1fr 270px; grid-template-rows: 150px 1fr 106px; gap: 10px; } .d12 .bx { border: 6px double #fff; padding: 8px 16px; background: #000; min-width: 0; } .d12 .bx h6 { margin: 0; font: 400 16px "Pixelify Sans"; color: #8c8c8c; letter-spacing: 3px; }
+.d12 .clk { font: 700 70px/1 "Pixelify Sans"; white-space: nowrap; } .d12 .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; } .d12 .ap { padding: 14px 0 14px 22px; position: relative; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .d12 .ap b { display: none; } .d12 .ap.cur::before { content: "▶"; position: absolute; left: 0; } .d12 .mk div { display: flex; justify-content: space-between; font-size: 22px; line-height: 1.55; } .d12 .dg { grid-column: 1 / 3; font-size: 25px; line-height: 1.2; }
+/* 13 HUD */
+.d13 .cv { font-family: "Share Tech Mono", monospace; font-size: 18px; padding: 14px; } .d13 .pn { position: absolute; border: 1px solid #2c2c2c; padding: 10px; background: linear-gradient(#fff,#fff) 0 0/16px 2px no-repeat, linear-gradient(#fff,#fff) 0 0/2px 16px no-repeat, linear-gradient(#fff,#fff) 100% 0/16px 2px no-repeat, linear-gradient(#fff,#fff) 100% 0/2px 16px no-repeat, linear-gradient(#fff,#fff) 0 100%/16px 2px no-repeat, linear-gradient(#fff,#fff) 0 100%/2px 16px no-repeat, linear-gradient(#fff,#fff) 100% 100%/16px 2px no-repeat, linear-gradient(#fff,#fff) 100% 100%/2px 16px no-repeat; }
+.d13 h5 { margin: 0 0 4px; font-weight: 400; font-size: 13px; letter-spacing: 4px; color: #8c8c8c; } .d13 .g { position: absolute; left: 350px; top: 14px; right: 14px; height: 262px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .d13 .ap { border: 1px solid #555; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 22px; min-width: 0; } .d13 .ap span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d13 .ap b { font-size: 42px; font-weight: 400; } .d13 .ap.cur { border-color: #fff; background: rgba(255,255,255,.14); outline: 1px solid #fff; outline-offset: 4px; }
+/* 14 SHEET */
+.d14 { background: #fff; } .d14 .cv { color: #000; font: 20px/1 Calibri, Arial, sans-serif; background: #fff; } .d14 .rb { background: #f3f3f3; border-bottom: 1px solid #c6c6c6; padding: 5px 12px; display: flex; gap: 22px; font-size: 16px; } .d14 .fx { display: flex; border-bottom: 1px solid #c6c6c6; font-size: 17px; } .d14 .fx span { padding: 5px 12px; border-right: 1px solid #c6c6c6; } .d14 .fx span:last-child { border: 0; font-family: monospace; }
+.d14 .gr { display: grid; grid-template-columns: 34px repeat(8, 1fr); } .d14 .gr > div { border: 1px solid #d4d4d4; margin: 0 -1px -1px 0; padding: 4px 10px; overflow: hidden; white-space: nowrap; } .d14 .gr .h { background: #f0f0f0; text-align: center; color: #555; font-size: 15px; padding: 2px; } .d14 .ap { grid-column: span 2; height: 64px; font-size: 30px; font-weight: 700; display: flex; flex-direction: column; justify-content: center; } .d14 .ap b { font-size: 14px; font-weight: 400; color: #666; } .d14 .ap.cur { outline: 4px solid #000; outline-offset: -4px; }
+.d14 .big { grid-column: span 4; grid-row: span 2; font: 700 84px/1 Calibri, Arial; display: flex; align-items: center; } .d14 .dtc { grid-column: span 4; font-size: 30px; display: flex; align-items: center; } .d14 .tabs { position: absolute; left: 0; right: 0; bottom: 0; background: #f3f3f3; border-top: 1px solid #c6c6c6; display: flex; font-size: 16px; } .d14 .tabs span { padding: 5px 14px; border-right: 1px solid #c6c6c6; } .d14 .tabs .cur { background: #fff; font-weight: 700; border-top: 3px solid #000; margin-top: -1px; }
+.d14 .db { display: inline-block; height: 14px; background: #000; vertical-align: middle; margin-right: 6px; }
+/* 15 PALETTE */
+.d15 { background: #000 radial-gradient(#222 2px, transparent 2px) 0 0/22px 22px; } .d15 .cv { background: transparent; }
+.d15 .lf { position: absolute; left: 30px; top: 24px; width: 330px; } .d15 .clk { font-size: 96px; line-height: 1.1; letter-spacing: -4px; font-weight: 700; white-space: nowrap; } .d15 .dt { font-size: 24px; } .d15 .nw { margin-top: 18px; border-top: 2px solid #fff; padding-top: 6px; font-size: 16px; line-height: 1.25; color: #ccc; } .d15 .nw b { color: #fff; } .d15 .tk { margin-top: 10px; border-top: 1px dashed #666; padding-top: 6px; font-size: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.d15 .pl { position: absolute; right: 30px; top: 24px; width: 520px; border: 3px solid #fff; background: #000; box-shadow: 10px 10px 0 #333; } .d15 .in { padding: 12px 18px; font-size: 28px; border-bottom: 3px solid #fff; display: flex; gap: 12px; } .d15 .in span { color: #8c8c8c; } .d15 .in::after { content: "█"; animation: bl 1s steps(2) infinite; } .d15 .ap { display: flex; justify-content: space-between; padding: 0 18px; height: 54px; align-items: center; font-size: 28px; } .d15 .ap.cur { background: #fff; color: #000; font-weight: 700; } .d15 .ap b { font-weight: 400; font-size: 16px; border: 1px solid currentColor; padding: 0 8px; }
+/* 16 KANBAN */
+.d16 .cv { padding: 14px 18px; display: flex; flex-direction: column; } .d16 .hd { display: flex; align-items: baseline; gap: 20px; margin-bottom: 10px; } .d16 .clk { font-size: 80px; line-height: 1; font-weight: 700; white-space: nowrap; } .d16 .dt { font-size: 24px; flex: 1; } .d16 .cols { display: grid; gap: 14px; flex: 1; min-height: 0; } .d16 .col { border: 3px dashed #555; padding: 8px; min-width: 0; } .d16 h6 { margin: 0 0 6px; font-size: 14px; letter-spacing: 4px; color: #8c8c8c; }
+.d16 .g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .d16 .ap { border: 3px solid #fff; box-shadow: 5px 5px 0 #333; padding: 6px 10px; font-size: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .d16 .ap b { font-weight: 400; margin-right: 6px; } .d16 .ap.cur { background: #fff; color: #000; box-shadow: 8px 8px 0 #fff; transform: rotate(-2deg); } .d16 .cd { border: 3px solid #fff; box-shadow: 5px 5px 0 #333; padding: 6px 10px; font-size: 16px; line-height: 1.2; margin-bottom: 9px; } .d16 .cd.s { font-size: 20px; display: flex; justify-content: space-between; }
+/* 17 BAUHAUS */
+.d17 { background: #f4f4f4; } .d17 .cv { background: #f4f4f4; color: #000; } .d17 .cv > * { position: absolute; } .d17 .ci { left: 24px; top: 20px; width: 300px; height: 300px; background: #000; border-radius: 50%; color: #f4f4f4; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 400 120px/0.9 "Bebas Neue", Impact, sans-serif; letter-spacing: 2px; white-space: nowrap; } .d17 .ci small { font: 400 28px "Bebas Neue"; letter-spacing: 4px; }
+.d17 .g { left: 350px; top: 20px; right: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .d17 .ap { height: 134px; border: 8px solid #000; display: flex; align-items: flex-end; padding: 6px 8px; font: 400 32px/1 "Bebas Neue", Impact; position: relative; overflow: hidden; } .d17 .ap b { position: absolute; right: 10px; top: 4px; font-size: 40px; } .d17 .ap:nth-child(3n+1) { border-radius: 50%; padding-bottom: 28px; justify-content: center; } .d17 .ap:nth-child(3n+2) { background: #000; color: #f4f4f4; } .d17 .ap.cur { background: #000; color: #f4f4f4; }
+.d17 .bd { left: -20px; width: 1000px; top: 352px; height: 70px; background: #000; color: #f4f4f4; transform: rotate(-2.5deg); font: 400 30px/70px "Bebas Neue", Impact; letter-spacing: 2px; padding-left: 60px; white-space: nowrap; } .d17 .bt { left: 0; right: 0; bottom: 0; height: 52px; border-top: 8px solid #000; font: 400 28px/44px "Bebas Neue", Impact; letter-spacing: 2px; padding: 0 20px; display: flex; justify-content: space-between; } .d17 .dtv { left: 24px; top: 330px; font: 400 36px/1 "Bebas Neue"; letter-spacing: 3px; }
+/* 18 DOSSIER */
+.d18 { background: #d9d9d9; } .d18 .cv { background: #d9d9d9; padding: 18px 26px; } .d18 .pp { background: #f6f6f4; color: #111; height: 100%; padding: 14px 24px; font: 20px/1.25 "Special Elite", "Courier New", monospace; box-shadow: 6px 6px 0 #888; position: relative; }
+.d18 .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #111; padding-bottom: 6px; } .d18 h4 { margin: 0; font: 400 34px/1 "Special Elite"; letter-spacing: 4px; border: 4px solid #111; padding: 0 12px; } .d18 .clk { font-size: 62px; line-height: 1; white-space: nowrap; } .d18 .g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; } .d18 .ap { border: 3px solid #111; padding: 6px 10px; height: 70px; font-size: 26px; position: relative; white-space: nowrap; overflow: hidden; } .d18 .ap b { position: absolute; right: 8px; top: 2px; font-size: 14px; font-weight: 400; } .d18 .ap.cur { background: #111; color: #f6f6f4; }
+.d18 .cl { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; font-size: 17px; line-height: 1.25; } .d18 .rd { background: #111; color: #111; } .d18 .cl p { margin: 0 0 6px; } .d18 .stp { position: absolute; right: 30px; bottom: 16px; border: 4px solid #111; padding: 0 12px; font-size: 26px; transform: rotate(-7deg); opacity: .85; letter-spacing: 3px; } .d18 .mk div { display: flex; justify-content: space-between; border-bottom: 1px solid #111; }
+/* 19 SPLIT-FLAP */
+.d19 { background: #0b0b0b; } .d19 .cv { background: #0b0b0b; padding: 16px 22px; font-family: "Share Tech Mono", monospace; } .d19 .row { display: flex; gap: 3px; margin-bottom: 10px; } .d19 .t { display: inline-block; width: 22px; height: 34px; background: linear-gradient(#222 0 49%, #000 49% 51%, #161616 51%); color: #f0f0f0; text-align: center; font: 700 25px/34px "Share Tech Mono", monospace; margin-right: 2px; } .d19 .t.B { width: 78px; height: 120px; font-size: 100px; line-height: 120px; margin-right: 6px; } .d19 .t.C { width: 40px; background: none; } .d19 .iv .t { background: linear-gradient(#f0f0f0 0 49%, #aaa 49% 51%, #e0e0e0 51%); color: #000; } .d19 .dm .t { color: #666; }
+.d19 .fl .t { animation: fl 6s infinite; } @keyframes fl { 0%, 92%, 100% { transform: rotateX(0); } 96% { transform: rotateX(90deg); } } .d19 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .d19 .lb { color: #8c8c8c; font-size: 14px; letter-spacing: 4px; margin: 4px 0 2px; }
+/* 20 RADAR */
+.d20 .cv { font-family: "Share Tech Mono", monospace; } .d20 .rd { position: absolute; left: 20px; top: 20px; width: 500px; height: 500px; } .d20 .sw { position: absolute; left: 40px; top: 40px; width: 420px; height: 420px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 300deg, rgba(255,255,255,.35) 359deg, #fff 360deg); animation: sp 8s linear infinite; mask: radial-gradient(circle, #000 0 69%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 0 69%, transparent 70%); opacity: .45; } @keyframes sp { to { transform: rotate(360deg); } }
+.d20 .ap { position: absolute; width: 150px; margin: -24px 0 0 -75px; border: 2px solid #fff; background: #000; text-align: center; font-size: 22px; line-height: 44px; height: 48px; white-space: nowrap; overflow: hidden; } .d20 .ap b { display: none; } .d20 .ap.cur { background: #fff; color: #000; font-weight: 700; } .d20 .ctr { position: absolute; left: 20px; top: 20px; width: 500px; height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .d20 .clk { font-size: 96px; line-height: 1; white-space: nowrap; } .d20 .dt { font-size: 20px; text-align: center; }
+.d20 .pn { position: absolute; left: 545px; right: 20px; top: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 12px; } .d20 .pn h5 { margin: 0; font-weight: 400; letter-spacing: 4px; font-size: 14px; color: #8c8c8c; border-bottom: 1px solid #444; } .d20 .pn .nn { font-size: 18px; line-height: 1.2; } .d20 .pn .r { display: flex; justify-content: space-between; font-size: 20px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>FREE_TV // ACCUEIL TV</h1>
+  <p>Les 20 designs sont pilotés par les <b>Paramètres</b> : change le design, les applis, l'heure, la date, les infos et la bourse, tout bouge en direct. Titres et cours sont des exemples. <a href="index.html">Ancienne galerie (dashboard)</a></p>
+</header>
+<div class="top2">
+  <div class="pvbox" id="pv"></div>
+  <section class="set" id="set"></section>
+</div>
+<div class="hh">// CLIQUE UN DESIGN POUR LE CHOISIR</div>
+<div class="wrap" id="wrap"></div>
+
+<script>
+'use strict';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const pad = (s, n, c = ' ') => { s = String(s); return s.length >= n ? s.slice(0, n) : s + c.repeat(n - s.length); };
+const POOL = ['YouTube', 'Netflix', 'Prime Video', 'Disney+', 'Twitch', 'Spotify', 'Kodi', 'Réglages', 'Plex', 'Arte', 'France TV', 'Crunchyroll', 'VLC', 'Chrome', 'Fichiers', 'Play Store'];
+const ICO = { YouTube: '▶', Spotify: '♫', 'Réglages': '≡', 'Disney+': 'D+', 'Prime Video': 'P', 'France TV': 'F', 'Play Store': '▷', Fichiers: '▤', Chrome: '◎' };
+const icon = (n) => ICO[n] || n[0];
+const WATCH = ['AAPL', 'MSFT', 'CAC40', 'BTC', 'EUR/USD', 'OR', 'NVDA', 'TSLA', 'ETH', 'S&P500', 'DAX', 'PÉTROLE'];
+const WD = { AAPL: ['228.40', 0.8], MSFT: ['431.20', -0.3], CAC40: ['7 412', 0.4], BTC: ['91 250', 2.1], 'EUR/USD': ['1.083', -0.1], OR: ['2 645', 0.2], NVDA: ['141.80', 1.4], TSLA: ['321.50', -1.2], ETH: ['3 140', 1.8], 'S&P500': ['5 985', 0.3], DAX: ['19 330', 0.5], 'PÉTROLE': ['71.4', -0.6] };
+const NT = [['Titre d\'exemple n°1 : une enquête de fond du flux, cliquable à la télécommande', 'Exemple n°1 : une enquête de fond', 'une enquête de fond du flux, cliquable'], ['Titre d\'exemple n°2 : un deuxième article du flux, mis à jour régulièrement', 'Exemple n°2 : un autre article du flux', 'un deuxième article du flux'], ['Titre d\'exemple n°3 : un troisième titre, le bandeau défile tout seul', 'Exemple n°3 : un troisième titre', 'un troisième titre du flux']].map(([l, s, m]) => ({ l, s, m }));
+const OPT = {
+  theme: ['Blanc sur noir', 'Noir sur blanc'], anim: ['ON', 'OFF'], horloge: ['24 h', '12 h'], secondes: ['OFF', 'ON'],
+  datef: ['Ven. 13 nov. 2026', '13/11/2026', 'Vendredi 13 novembre'], ville: ['Paris', 'Lyon', 'Marseille', 'Bruxelles', 'Genève', 'Montréal'], meteo: ['ON', 'OFF'],
+  news: ['ON', 'OFF'], source: ['ProPublica (RSS)', 'Flux RSS perso'], freqN: ['30 min', '15 min', '1 h'], nbN: ['3 titres', '2 titres', '1 titre'], vit: ['Moyenne', 'Lente', 'Rapide'],
+  bourse: ['ON', 'OFF'], freqB: ['15 min', '5 min', '1 h'], inet: ['ON', 'OFF'],
+};
+const DEF = () => ({ design: 0, opt: {}, favs: POOL.slice(0, 8), watch: ['AAPL', 'MSFT', 'CAC40', 'BTC', 'EUR/USD', 'OR'] });
+let ST = DEF();
+try { const s = JSON.parse(localStorage.getItem('ftv-home-v2') || 'null'); if (s && s.opt) ST = { ...DEF(), ...s }; } catch (e) {}
+const save = () => { try { localStorage.setItem('ftv-home-v2', JSON.stringify(ST)); } catch (e) {} };
+const o = (k) => OPT[k][ST.opt[k] || 0];
+
+/* modèle de vue : tout ce que les designs affichent, calculé depuis les réglages */
+function mk() {
+  const inet = o('inet') === 'ON', h24 = o('horloge') === '24 h', df = o('datef');
+  const dl = df === OPT.datef[0] ? ['Ven.', '13 nov. 2026'] : df === OPT.datef[1] ? ['13/11/2026'] : ['Vendredi', '13 novembre'];
+  const wx = inet && o('meteo') === 'ON' ? '12°C' : '';
+  const nN = parseInt(o('nbN'));
+  const v = {
+    clk: h24 ? '20:42' : '8:42', sub: (h24 ? '' : ' PM') + (o('secondes') === 'ON' ? ':17' : ''),
+    dl, date: dl.join(' '), dshort: df === OPT.datef[1] ? '13/11/2026' : df === OPT.datef[0] ? 'Ven. 13 nov.' : 'Vendredi 13 nov.',
+    wxl: wx ? `${o('ville')} ${wx}` : '', net: inet ? 'WIFI OK' : 'HORS LIGNE',
+    apps: ST.favs.map((n) => ({ n, i: icon(n) })),
+    news: inet && o('news') === 'ON' ? NT.slice(0, nN) : [], src: o('source').startsWith('Pro') ? 'ProPublica' : 'Flux RSS',
+    tk: inet && o('bourse') === 'ON' ? WATCH.filter((w) => ST.watch.includes(w)).slice(0, 6).map((w) => ({ s: w, p: WD[w][0], c: WD[w][1] })) : [],
+  };
+  v.sx = v.sub ? `<span class="sx">${esc(v.sub)}</span>` : '';
+  v.ck = v.clk + v.sx;
+  return v;
+}
+const ar = (c) => (c >= 0 ? '▲' : '▼'), pc = (c) => (c >= 0 ? '+' : '') + c.toFixed(1) + '%';
+const tl = (t) => `${t.s} ${t.p} ${ar(t.c)}${pc(t.c)}`;
+const tkj = (V, sep = '   ') => V.tk.map(tl).join(sep);
+const ap = (a, k) => `<div class="ap ${k === 0 ? 'cur' : ''}" data-n="${k + 1}"><b>${esc(a.i)}</b><span>${esc(a.n)}</span></div>`;
+const apps = (V) => V.apps.map(ap).join('');
+const BD = { '0': ['███', '█ █', '█ █', '█ █', '███'], '1': [' █ ', '██ ', ' █ ', ' █ ', '███'], '2': ['███', '  █', '███', '█  ', '███'], '3': ['███', '  █', '███', '  █', '███'], '4': ['█ █', '█ █', '███', '  █', '  █'], '5': ['███', '█  ', '███', '  █', '███'], '6': ['███', '█  ', '███', '█ █', '███'], '7': ['███', '  █', '  █', '  █', '  █'], '8': ['███', '█ █', '███', '█ █', '███'], '9': ['███', '█ █', '███', '  █', '███'], ':': [' ', '█', ' ', '█', ' '] };
+const big = (s) => [0, 1, 2, 3, 4].map((r) => [...s].map((c) => BD[c][r]).join(' ').replace(/./g, (m) => m + m));
+
+const D = [];
+const add = (name, concept, cls, light, fn) => D.push({ name, concept, cls, light, fn });
+
+/* 1 */ add('TUI NCURSES', 'Texte plein écran : horloge en blocs, favoris en boîtes, flux et cours en lignes. Tout aux flèches.', 'd1', false, (V) => {
+  const W = 90;
+  const L = (segs) => { if (typeof segs === 'string') segs = [[segs]]; const n = segs.reduce((a, s) => a + s[0].length, 0); return '│' + segs.map(([t, i]) => i ? `<i>${esc(t)}</i>` : esc(t)).join('') + ' '.repeat(Math.max(0, W - n)) + '│'; };
+  const sep = (t) => '├' + t + '─'.repeat(W - t.length) + '┤';
+  const Hd = '─[ FREE_TV ]', Rd = `[ ${V.wxl ? V.wxl.toUpperCase() + ' · ' : ''}${V.net} ]─`;
+  const out = ['┌' + Hd + '─'.repeat(W - Hd.length - Rd.length) + Rd + '┐', L('')];
+  const side = [V.sub.trim(), V.dl[0].toUpperCase(), (V.dl[1] || '').toUpperCase(), '', ''];
+  big(V.clk).forEach((r, i) => out.push(L('  ' + pad(r, 44) + side[i])));
+  out.push(sep('─ FAVORIS '));
+  const nm = V.apps.map((a) => (a.n.length > 8 ? a.n.slice(0, 7) + '.' : a.n));
+  out.push(L([[' '], ...nm.flatMap((_, i) => [['┌' + '─'.repeat(8) + '┐', !i], [' ']])]));
+  out.push(L([[' '], ...nm.flatMap((n, i) => [['│' + pad(n, 8) + '│', !i], [' ']])]));
+  out.push(L([[' '], ...nm.flatMap((_, i) => [['└' + '─'.repeat(8) + '┘', !i], [' ']])]));
+  if (V.news.length) { out.push(sep(`─ ${V.src.toUpperCase()} (RSS) `)); V.news.forEach((n) => out.push(L(' ▌ ' + n.s))); }
+  if (V.tk.length) { out.push(sep('─ MARCHÉS ')); for (let i = 0; i < V.tk.length; i += 3) out.push(L(' ' + V.tk.slice(i, i + 3).map((t) => pad(tl(t), 28)).join(''))); }
+  const K = '─ ←→ choisir · OK lancer · MENU réglages ';
+  out.push('└' + K + '─'.repeat(W - K.length) + '┘');
+  return `<pre>${out.join('\n')}</pre>`;
+});
+
+/* 2 */ add('FLIPPER 1-BIT', 'Écran 128×64 agrandi : statut, horloge pixel, favoris en cases, ticker en bas.', 'd2', false, (V) => `
+  <div class="lcd"><div class="sbar"><span>FREE_TV</span><span>${V.wxl ? esc(V.wxl) + ' · ' : ''}${V.net}</span></div>
+  <div class="top"><div class="clk">${V.ck}</div><div class="dt">${V.dl.map(esc).join('<br>')}</div></div>
+  <div class="g">${apps(V)}</div>
+  <div class="tk"><div>${V.news.length ? esc(V.src + ' · ' + V.news[0].s) : '&nbsp;'}</div><div>${V.tk.length ? esc(tkj(V, '  ')) : '&nbsp;'}</div></div></div>`);
+
+/* 3 */ add('GAZETTE', 'Une de journal : l\'heure est l\'édition, les applis le sommaire, le flux fait la une, la bourse en pied.', 'd3', true, (V) => `
+  <div class="mast"><h1>The FREE_TV Gazette</h1><div class="ed">Édition de ${V.clk.replace(':', 'h')}${V.sx}<small>PRIX : GRATUIT</small></div></div>
+  <div class="dl"><span>${esc(V.date)}</span><span>${esc(V.wxl) || '&nbsp;'}</span><span>Vol. I · No. 317</span></div>
+  <div class="g">${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><b>№ ${i + 1}</b><span>${esc(a.n)}</span></div>`).join('')}</div>
+  ${V.news.length ? `<div class="ns" style="grid-template-columns:repeat(${V.news.length},1fr)">${V.news.map((n, i) => `<div><small>${i ? '' : 'À LA UNE · '}${esc(V.src.toUpperCase())}</small>${esc(n.m)}</div>`).join('')}</div>` : ''}
+  ${V.tk.length ? `<div class="tp">BOURSE ▸ ${esc(tkj(V, '  ·  '))}</div>` : ''}`);
+
+/* 4 */ add('SWISS POSTER', 'Heure géante à gauche, applis numérotées à droite, filet épais et deux lignes d\'info.', 'd4', true, (V) => `
+  <div class="l"><div class="clk">${V.ck}</div><div class="dt">${V.dl.map(esc).join('<br>')}${V.wxl ? `<small>${esc(V.wxl)}</small>` : ''}</div></div>
+  <div class="r">${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><b>0${i + 1}</b><span>${esc(a.n)}</span><b>${i ? '' : '→'}</b></div>`).join('')}</div>
+  ${V.news.length || V.tk.length ? `<div class="b">${V.news.length ? `<div><b>${esc(V.src.toUpperCase())}</b>${esc(V.news[0].l)}</div>` : ''}${V.tk.length ? `<div class="t">${V.tk.map((t) => `<span>${esc(t.s)} ${t.p} ${ar(t.c)}</span>`).join('')}</div>` : ''}</div>` : ''}`);
+
+/* 5 */ add('BRUTALIST WEB', 'Heure en bloc noir, gros boutons à ombre dure, bandeaux défilants (flux puis bourse).', 'd5', true, (V) => {
+  const ms = []; if (V.news.length) { const t = `★ ${V.src.toUpperCase()} ★ ${V.news.map((n) => n.l).join(' ★ ')} ★ `; ms.push(['', t + t]); } if (V.tk.length) { const t = tkj(V, ' ★ ') + ' ★ '; ms.push(['k', t + t + t]); }
+  return `<div class="hd"><div class="clk">${V.ck}</div><div class="dt">${esc(V.dshort)}<small>${esc(V.wxl)} ${V.wxl ? '· ' : ''}${V.net}</small></div></div>
+  <div class="g">${apps(V)}</div>${ms.map((m, i) => `<div class="m ${m[0]} mq" style="bottom:${6 + (ms.length - 1 - i) * 48}px"><span>${esc(m[1])}</span></div>`).join('')}`;
+});
+
+/* 6 */ add('BLUEPRINT', 'Planche technique : heure cotée, applis en pièces numérotées, flux dans le cartouche, bourse en cotes.', 'd6', false, (V) => `
+  <div class="dm">COTE : HEURE LOCALE</div><div class="clk">${V.ck}</div><div class="dt">${esc(V.date.toUpperCase())}${V.wxl ? ' · ' + esc(V.wxl.toUpperCase()) : ''}</div>
+  <div class="g">${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}" data-n="${i + 1}"><b>${esc(a.i)}</b>${esc(a.n)}</div>`).join('')}</div>
+  <div class="tb"><h6>CARTOUCHE</h6><div>FREE_TV — ACCUEIL</div><div>${V.net}</div><div>REV A · FEUILLE 1/1</div></div>
+  ${V.news.length ? `<div class="nw"><b>FLUX ${esc(V.src.toUpperCase())}</b><br>${V.news.map((n, i) => `${i + 1}. ${esc(n.m)}`).join('<br>')}</div>` : ''}
+  ${V.tk.length ? `<div class="ct">${V.tk.map((t) => `<span>${esc(tl(t))}</span>`).join('')}</div>` : ''}`);
+
+/* 7 */ add('TICKET DE CAISSE', 'Deux tickets : applis et heure d\'un côté, infos et bourse de l\'autre.', 'd7', false, (V) => {
+  const two = V.news.length || V.tk.length;
+  return `<div class="p p1 ${two ? '' : 'solo'}"><h3>FREE_TV</h3><div class="c">${esc(V.date.toUpperCase())}${V.wxl ? ' · ' + esc(V.wxl.toUpperCase()) : ''}</div><div class="clk">${V.ck}</div><hr>
+  ${V.apps.map((a, i) => `<div class="r ${i ? '' : 'cur'}"><span>${i + 1} ${esc(a.n.toUpperCase())}</span><i></i><span>${esc(a.i)}</span></div>`).join('')}<hr><div class="bc"></div></div>
+  ${two ? `<div class="p p2"><h3>INFOS</h3><div class="c">SOURCE : ${esc(V.src.toUpperCase())}</div><hr>
+  ${V.news.map((n, i) => `<div class="n">${i + 1}. ${esc(n.m)}</div>`).join('')}${V.news.length && V.tk.length ? '<hr>' : ''}${V.tk.length ? '<div class="c" style="margin-bottom:4px">BOURSE</div>' : ''}
+  ${V.tk.map((t) => `<div class="r" style="font-size:22px;line-height:1.4"><span>${esc(t.s)}</span><i></i><span>${t.p} ${ar(t.c)}${pc(t.c)}</span></div>`).join('')}<div class="bc"></div></div>` : ''}`;
+});
+
+/* 8 */ add('NORTON COMMANDER', 'Gauche : favoris sur F1…F8. Droite : horloge et flux. La barre du haut défile la bourse.', 'd8', false, (V) => `
+  <div class="mn mq"><span>FREE_TV ▸ ${V.tk.length ? esc(tkj(V, ' │ ') + ' │ ' + tkj(V, ' │ ') + ' │ ') : 'Left  Files  Commands  Options  Right'}</span></div>
+  <div class="pn"><div class="pa"><b>[ Favoris ]</b>${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><span>${esc(a.n)}</span><b>F${i + 1}</b></div>`).join('')}</div>
+  <div class="pa"><b>[ Heure ]</b><div class="clk">${V.ck}</div><div class="dt">${esc(V.date)}${V.wxl ? ' · ' + esc(V.wxl) : ''}</div>${V.news.length ? `<div class="nn"><b>${esc(V.src.toUpperCase())}</b><br>${V.news.map((n) => '▸ ' + esc(n.m)).join('<br>')}</div>` : ''}</div></div>
+  <div class="fk">${V.apps.map((a, i) => `<span><b>${i + 1}</b>${esc(a.n)}</span>`).join('')}</div>`);
+
+/* 9 */ add('CRT PHOSPHORE', 'Terminal d\'ambiance : horloge géante qui rayonne, favoris numérotés, flux en bas.', 'd9', false, (V) => `
+  <div class="clk">${V.ck}</div><div class="dt">${V.dl.map((x) => esc(x.toUpperCase())).join('<br>')}${V.wxl ? '<br>' + esc(V.wxl.toUpperCase()) : ''}</div>
+  <div class="g">${V.apps.map((a, i) => `<div>${i ? `[${i + 1}]` : `<u>${i + 1}</u>`} ${esc(a.n)}</div>`).join('')}</div>
+  ${V.news.length || V.tk.length ? `<div class="nw">${V.news.length ? `&gt; ${esc(V.src.toUpperCase())} : ${esc(V.news[0].m)}<br>` : ''}${V.tk.length ? `&gt; ${esc(tkj(V, '  '))}` : ''}<span class="bl"> █</span></div>` : ''}`);
+
+/* 10 */ add('OSCILLOSCOPE', 'La watchlist tracée comme des signaux, l\'heure en afficheur, les favoris en touches de menu.', 'd10', false, (V) => {
+  const x0 = 10, y0 = 10, w = 650, h = 380, g = [];
+  for (let i = 0; i <= 10; i++) g.push(`<line x1="${x0 + i * 65}" y1="${y0}" x2="${x0 + i * 65}" y2="${y0 + h}" stroke="${i === 5 ? '#666' : '#2a2a2a'}" stroke-dasharray="${i === 5 ? '0' : '2 4'}"/>`);
+  for (let j = 0; j <= 8; j++) g.push(`<line x1="${x0}" y1="${y0 + j * 47.5}" x2="${x0 + w}" y2="${y0 + j * 47.5}" stroke="${j === 4 ? '#666' : '#2a2a2a'}" stroke-dasharray="${j === 4 ? '0' : '2 4'}"/>`);
+  const tr = (f) => Array.from({ length: 131 }, (_, i) => `${x0 + i * 5},${(y0 + h / 2 - f(i)).toFixed(1)}`).join(' ');
+  const FN = [(i, s) => 70 + Math.sin(i / 9 + s) * 30 + Math.sin(i * 1.3) * 5 + i * .3, (i, s) => 10 + Math.sin(i / 5 + 2 + s) * 40 + Math.sin(i * 2.1) * 6, (i, s) => -60 + Math.cos(i / 12 + s) * 35 + Math.sin(i * 1.7) * 4];
+  const ST3 = [['#fff', 1.8, '0'], ['#bbb', 1.2, '6 3'], ['#888', 1.2, '2 3']];
+  const tk3 = V.tk.slice(0, 3);
+  return `<svg width="670" height="400" viewBox="0 0 670 400">${g.join('')}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="#fff" stroke-width="2"/>
+  ${tk3.map((t, i) => `<polyline fill="none" stroke="${ST3[i][0]}" stroke-width="${ST3[i][1]}" stroke-dasharray="${ST3[i][2]}" points="${tr((k) => FN[i](k, t.c))}"/><text x="20" y="${32 + i * 20}" style="fill:${ST3[i][0]}">CH${i + 1} ${esc(tl(t))}</text>`).join('')}${tk3.length ? '' : `<text x="20" y="32">NO SIGNAL — BOURSE DÉSACTIVÉE</text>`}</svg>
+  <div class="rt"><div class="clk">${V.ck}</div><div class="dt">${esc(V.date.toUpperCase())}${V.wxl ? ' · ' + esc(V.wxl) : ''}</div>${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><span>${esc(a.n)}</span><span>F${i + 1}</span></div>`).join('')}</div>
+  ${V.news.length ? `<div class="nw mq"><span>${esc(V.src.toUpperCase())} ▸ ${V.news.map((n) => n.l).map(esc).join('  ▸  ')}  ▸  ${esc(V.src.toUpperCase())} ▸ ${V.news.map((n) => n.l).map(esc).join('  ▸  ')}</span></div>` : ''}`;
+});
+
+/* 11 */ add('BUREAU 1-BIT 1984', 'Applis en grosses icônes sur le bureau tramé, horloge et flux dans des fenêtres.', 'd11', true, (V) => `
+  <div class="mb"><span>■</span><span>File</span><span>Edit</span><span>View</span><span>Special</span><span>${esc(V.dshort)} · ${V.clk}${esc(V.sub)}</span></div>
+  ${V.apps.map((a, i) => `<div class="ic ${i ? '' : 'cur'}" style="left:${24 + (i % 4) * 138}px;top:${50 + Math.floor(i / 4) * 138}px"><div class="im">${esc(a.i)}</div><span>${esc(a.n.length > 9 ? a.n.slice(0, 8) + '.' : a.n)}</span></div>`).join('')}
+  <div class="w" style="left:600px;top:50px;width:330px"><div class="tb"><b>Horloge</b></div><div style="text-align:center;font:700 80px/1.1 'Pixelify Sans';white-space:nowrap">${V.ck}</div><div style="text-align:center;padding-bottom:6px">${esc(V.date)}${V.wxl ? ' · ' + esc(V.wxl) : ''}</div></div>
+  ${V.news.length ? `<div class="w" style="left:600px;top:200px;width:330px"><div class="tb"><b>${esc(V.src)}</b></div><div style="padding:6px 10px;font-size:17px;line-height:1.2">${V.news.map((n) => '• ' + esc(n.m)).join('<br>')}</div></div>` : ''}
+  ${V.tk.length ? `<div class="w" style="left:24px;top:430px;width:906px"><div class="tb"><b>Cours</b></div><div class="mq" style="padding:3px 10px;font-size:22px"><span>${esc(tkj(V, '   ·   '))}   ·   ${esc(tkj(V, '   ·   '))}</span></div></div>` : ''}`);
+
+/* 12 */ add('MENU RPG', 'Boîte TIME, commandes = applis, coffre = bourse, dialogue du bas = flux.', 'd12', false, (V) => `
+  <div class="bx"><h6>TIME</h6><div class="clk">${V.ck}</div></div>
+  <div class="bx" style="grid-row:1/3;grid-column:2"><h6>GOLD</h6><div class="mk">${V.tk.length ? V.tk.map((t) => `<div><span>${esc(t.s)}</span><span>${t.p}</span></div>`).join('') : '<div>HORS LIGNE</div>'}<div style="color:#8c8c8c;font-size:16px">${esc(V.dshort.toUpperCase())}${V.wxl ? ' · ' + esc(V.wxl) : ''}</div></div></div>
+  <div class="bx" style="grid-row:2;grid-column:1"><h6>COMMANDES</h6><div class="g">${apps(V)}</div></div>
+  <div class="bx dg">${V.news.length ? `<span style="color:#8c8c8c">${esc(V.src.toUpperCase())} ▸ </span>${esc(V.news[0].m)}<span class="bl"> ▼</span>` : `<span style="color:#8c8c8c">Rien à signaler.</span><span class="bl"> ▼</span>`}</div>`);
+
+/* 13 */ add('HUD SCI-FI', 'Horloge-anneau à gauche, favoris en cibles, flux et télémétrie boursière dans des cadres.', 'd13', false, (V) => {
+  const t = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = 142, r2 = i % 5 ? 148 : 156; return `<line x1="${150 + r1 * Math.sin(a)}" y1="${150 - r1 * Math.cos(a)}" x2="${150 + r2 * Math.sin(a)}" y2="${150 - r2 * Math.cos(a)}" stroke="${i % 5 ? '#555' : '#fff'}"/>`; }).join('');
+  return `<div class="pn" style="left:14px;top:14px;width:320px;height:330px"><h5>HEURE LOCALE</h5><svg viewBox="0 0 300 300" width="300" height="300" style="margin-top:-6px">${t}<circle cx="150" cy="150" r="118" fill="none" stroke="#333"/><circle cx="150" cy="150" r="118" fill="none" stroke="#fff" stroke-width="6" pathLength="100" stroke-dasharray="70 30" transform="rotate(-90 150 150)"/><text x="150" y="162" text-anchor="middle" style="font-size:${V.clk.length > 4 ? 54 : 62}px;fill:#fff">${V.clk}</text><text x="150" y="190" text-anchor="middle" style="font-size:18px;fill:#8c8c8c">${esc(V.sub.trim())}</text><text x="150" y="214" text-anchor="middle" style="font-size:18px;fill:#8c8c8c">${esc(V.date.toUpperCase())}</text></svg></div>
+  <div class="g">${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><b>${esc(a.i)}</b><span>${esc(a.n)}</span></div>`).join('')}</div>
+  ${V.news.length ? `<div class="pn" style="left:350px;top:290px;right:14px;height:130px"><h5>FEED // ${esc(V.src.toUpperCase())}</h5>${V.news.map((n, i) => `<div style="font-size:18px;line-height:1.35">${i ? '· ' : '◤ '}${esc(n.m)}</div>`).join('')}</div>` : ''}
+  <div class="pn" style="left:14px;top:358px;width:320px;height:168px"><h5>CONDITIONS</h5><div style="color:#8c8c8c;line-height:1.5">${esc(V.wxl) || 'MÉTÉO OFF'}<br>${V.net}<br>${V.news.length ? 'FLUX ACTIF' : 'FLUX OFF'} · ${V.tk.length ? 'COURS ACTIFS' : 'COURS OFF'}</div></div>
+  ${V.tk.length ? `<div class="pn" style="left:350px;top:434px;right:14px;height:92px"><h5>MARCHÉS</h5><div style="font-size:18px;display:flex;justify-content:space-between;flex-wrap:wrap">${V.tk.map((t) => `<span>${esc(tl(t))}</span>`).join('')}</div></div>` : ''}`;
+});
+
+/* 14 */ add('TABLEUR', 'Une feuille : l\'heure en A1, les applis en grandes cellules, le flux en ligne, la bourse en tableau à barres.', 'd14', true, (V) => `
+  <div class="rb"><b>FREE_TV.xlsx</b><span>Fichier</span><span>Accueil</span><span>Données</span></div>
+  <div class="fx"><span>A1</span><span>fx</span><span>=MAINTENANT()</span></div>
+  <div class="gr"><div class="h"></div>${'ABCDEFGH'.split('').map((c) => `<div class="h">${c}</div>`).join('')}
+    <div class="h">1</div><div class="big">${V.ck}</div><div class="dtc">${esc(V.date)}</div>
+    <div class="h">2</div><div class="dtc" style="font-size:22px;color:#555">${esc(V.wxl)} ${V.wxl ? '· ' : ''}${V.net}</div>
+    ${V.apps.map((a, i) => `${i % 4 === 0 ? `<div class="h">${3 + i / 4}</div>` : ''}<div class="ap ${i ? '' : 'cur'}"><b>${esc(a.i)} · F${i + 1}</b>${esc(a.n)}</div>`).join('')}
+    ${V.news.length ? `<div class="h">5</div><div style="grid-column:span 8;font-size:19px"><b>${esc(V.src.toUpperCase())}</b> · ${esc(V.news[0].m)}</div>` : ''}
+    ${V.tk.slice(0, 4).map((t, i) => `<div class="h">${6 + i}</div><div style="grid-column:span 2;font-weight:700">${esc(t.s)}</div><div style="grid-column:span 2">${t.p}</div><div style="grid-column:span 4"><span class="db" style="width:${40 + Math.abs(t.c) * 40}px"></span>${ar(t.c)}${pc(t.c)}</div>`).join('')}
+  </div><div class="tabs"><span class="cur">Accueil</span><span>Applis</span><span>Infos</span><span>Bourse</span></div>`);
+
+/* 15 */ add('UN SEUL PROMPT', 'Centre de commande : favoris en liste géante avec raccourcis, heure et flux sur le côté.', 'd15', false, (V) => `
+  <div class="lf"><div class="clk">${V.ck}</div><div class="dt">${V.dl.map(esc).join(' ')}${V.wxl ? '<br>' + esc(V.wxl) : ''}</div>
+  ${V.news.length ? `<div class="nw"><b>${esc(V.src.toUpperCase())}</b><br>${V.news.map((n) => '▸ ' + esc(n.m)).join('<br>')}</div>` : ''}
+  ${V.tk.length ? `<div class="tk">${V.tk.map((t) => `<span>${esc(t.s)} ${ar(t.c)}${pc(t.c)}</span>`).join('')}</div>` : ''}</div>
+  <div class="pl"><div class="in"><span>›</span>lancer…</div>${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><span>${esc(a.n)}</span><b>${i + 1}</b></div>`).join('')}</div>`);
+
+/* 16 */ add('TABLEAU KANBAN', 'Colonnes FAVORIS, INFOS, BOURSE ; l\'heure trône au-dessus. Les colonnes éteintes disparaissent.', 'd16', false, (V) => {
+  const cols = [['1.5fr', `<h6>FAVORIS</h6><div class="g">${apps(V)}</div>`]];
+  if (V.news.length) cols.push(['1fr', `<h6>INFOS · ${esc(V.src.toUpperCase())}</h6>${V.news.map((n) => `<div class="cd">${esc(n.m)}</div>`).join('')}`]);
+  if (V.tk.length) cols.push(['.8fr', `<h6>BOURSE</h6>${V.tk.slice(0, 5).map((t) => `<div class="cd s"><span>${esc(t.s)}</span><span>${t.p}</span></div>`).join('')}`]);
+  return `<div class="hd"><div class="clk">${V.ck}</div><div class="dt">${esc(V.date)}${V.wxl ? ' · ' + esc(V.wxl) : ''}</div></div>
+  <div class="cols" style="grid-template-columns:${cols.map((c) => c[0]).join(' ')}">${cols.map((c) => `<div class="col">${c[1]}</div>`).join('')}</div>`;
+});
+
+/* 17 */ add('AFFICHE BAUHAUS', 'Disque noir pour l\'heure, tuiles géométriques pour les applis, bande diagonale pour le flux.', 'd17', true, (V) => `
+  <div class="ci">${V.ck}<small>${esc(V.dshort.toUpperCase())}</small></div><div class="g">${apps(V)}</div>
+  <div class="dtv">${esc(V.wxl.toUpperCase())}</div>
+  ${V.news.length ? `<div class="bd">${esc(V.src.toUpperCase())} ▸ ${esc(V.news[0].m.toUpperCase().slice(0, 56))}</div>` : ''}
+  ${V.tk.length ? `<div class="bt">${V.tk.slice(0, 5).map((t) => `<span>${esc(t.s)} ${t.p} ${ar(t.c)}</span>`).join('')}</div>` : ''}`);
+
+/* 18 */ add('DOSSIER CLASSIFIÉ', 'Dossier du jour : heure tamponnée, applis en fiches, extraits du flux caviardés, surveillance boursière.', 'd18', true, (V) => `
+  <div class="pp"><div class="hdr"><h4>DOSSIER DU JOUR</h4><div class="clk">${V.ck}</div><div style="text-align:right;font-size:16px">${esc(V.date.toUpperCase())}<br>${V.wxl ? 'LIEU : ' + esc(V.wxl.toUpperCase()) : '&nbsp;'}</div></div>
+  <div class="g">${V.apps.map((a, i) => `<div class="ap ${i ? '' : 'cur'}"><b>N°${i + 1}</b>${esc(a.n)}</div>`).join('')}</div>
+  <div class="cl"><div>${V.news.length ? `<b>EXTRAITS (${esc(V.src.toUpperCase())})</b>${V.news.map((n) => { const t = n.m.split(' '); t[2] = `<span class="rd">${esc(t[2] || '')}</span>`; return `<p>▸ ${t.map((x, k) => (k === 2 ? x : esc(x))).join(' ')}</p>`; }).join('')}` : ''}</div>
+  <div class="mk">${V.tk.length ? `<b>SURVEILLANCE</b>${V.tk.slice(0, 5).map((t) => `<div><span>${esc(t.s)}</span><span>${t.p} ${ar(t.c)}</span></div>`).join('')}` : ''}</div></div>
+  <div class="stp">VU ${V.clk}</div></div>`);
+
+/* 19 */ add('TABLEAU DES DÉPARTS', 'Heure en grosses palettes, applis en lignes de gare, flux et cours qui se retournent.', 'd19', false, (V) => {
+  const T = (s, n, c = '') => [...pad(String(s).toUpperCase(), n)].map((x) => `<span class="t ${c}">${esc(x)}</span>`).join('');
+  const clk = [...V.clk].map((c) => `<span class="t B ${c === ':' ? 'C' : ''}">${c}</span>`).join('');
+  return `<div class="row">${clk}<div style="margin-left:24px;align-self:center"><div class="row" style="margin:0 0 6px">${T(V.dl[0], 10)}</div><div class="row" style="margin:0">${T((V.dl[1] || '') + (V.sub ? ' ' + V.sub.trim() : ''), 14)}</div></div></div>
+  <div class="lb">FAVORIS</div><div class="two">${V.apps.map((a, i) => `<div class="row ${i ? '' : 'iv'} fl" style="margin-bottom:6px">${T((i + 1) + ' ' + a.n, 14)}</div>`).join('')}</div>
+  ${V.news.length ? `<div class="lb">${esc(V.src.toUpperCase())}</div><div class="row">${T(V.news[0].s, 38)}</div>` : ''}
+  ${V.tk.length ? `<div class="lb">BOURSE</div><div class="row dm">${T(V.tk.slice(0, 3).map((t) => `${t.s} ${t.p}`).join('  '), 38)}</div>` : ''}`;
+});
+
+/* 20 */ add('RADAR-HORLOGE', 'Le cadran est un radar : les applis sont posées autour, balayage continu, heure au centre.', 'd20', false, (V) => {
+  const n = V.apps.length, c = 250;
+  const ap2 = V.apps.map((a, i) => { const ang = i * 360 / n * Math.PI / 180; return `<div class="ap ${i ? '' : 'cur'}" style="left:${c + 205 * Math.sin(ang) + 20}px;top:${c - 205 * Math.cos(ang) + 20}px">${esc(a.n)}</div>`; }).join('');
+  return `<svg class="rd" viewBox="0 0 500 500" width="500" height="500"><g fill="none" stroke="#444"><circle cx="250" cy="250" r="210"/><circle cx="250" cy="250" r="150"/><circle cx="250" cy="250" r="90"/></g><circle cx="250" cy="250" r="210" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 6.9"/></svg><div class="sw"></div>${ap2}
+  <div class="ctr"><div class="clk">${V.ck}</div><div class="dt">${esc(V.date.toUpperCase())}${V.wxl ? '<br>' + esc(V.wxl.toUpperCase()) : ''}</div></div>
+  <div class="pn">${V.news.length ? `<h5>${esc(V.src.toUpperCase())}</h5>${V.news.map((x) => `<div class="nn">▸ ${esc(x.m)}</div>`).join('')}` : ''}${V.tk.length ? `<h5 style="margin-top:6px">MARCHÉS</h5>${V.tk.map((t) => `<div class="r"><span>${esc(t.s)}</span><span>${t.p} ${ar(t.c)}${pc(t.c)}</span></div>`).join('')}` : ''}${V.news.length || V.tk.length ? '' : '<h5>HORS LIGNE</h5><div class="nn">Heure et favoris seulement.</div>'}</div>`;
+});
+
+/* rendu */
+const polar = (d) => (o('theme') === 'Noir sur blanc') !== D[d].light;
+const view = (i, V) => `<div class="scr ${D[i].cls} ${polar(i) ? 'inv' : ''}"><div class="cv">${D[i].fn(V)}</div></div>`;
+const fit = (root = document) => root.querySelectorAll('.scr').forEach((s) => { s.firstElementChild.style.transform = `scale(${s.clientWidth / 960})`; });
+const num = (i) => String(i + 1).padStart(2, '0');
+function drawPreview(V) {
+  document.getElementById('pv').innerHTML = `<div class="pvh"><button data-d="-1">◄</button><b>${num(ST.design)} · ${D[ST.design].name}</b><button data-d="1">►</button></div>${view(ST.design, V)}<p class="pvc">${D[ST.design].concept}</p>`;
+}
+function drawThumbs(V) {
+  document.getElementById('wrap').innerHTML = D.map((d, i) => `<div class="card ${i === ST.design ? 'cur' : ''}" data-i="${i}">${view(i, V)}<div class="meta"><b>${num(i)} · ${d.name}</b><span>${d.concept}</span></div></div>`).join('');
+}
+function drawAll() {
+  const V = mk();
+  document.body.classList.toggle('noanim', o('anim') === 'OFF');
+  document.body.style.setProperty('--mqs', { Lente: '70s', Moyenne: '40s', Rapide: '22s' }[o('vit')]);
+  drawPreview(V); drawThumbs(V); drawSet(); fit();
+}
+function selectDesign(i) {
+  ST.design = (i + D.length) % D.length; save();
+  drawPreview(mk()); fit(document.getElementById('pv')); drawSet();
+  document.querySelectorAll('.card').forEach((c) => c.classList.toggle('cur', Number(c.dataset.i) === ST.design));
+}
+
+/* PARAMÈTRES */
+const GROUPS = [
+  ['APPARENCE', ['design', 'theme', 'anim'], 'Le design change toute la mise en page. « Noir sur blanc » inverse n\'importe quel design.'],
+  ['FAVORIS (4 à 8, dans l\'ordre de choix)', [], 'À la télécommande : sélectionne une appli, maintiens OK pour la déplacer.', 'favs'],
+  ['HEURE & DATE', ['horloge', 'secondes', 'datef', 'meteo', 'ville'], 'Météo : Open-Meteo (gratuit, open source, sans clé).'],
+  ['BANDEAU INFOS', ['news', 'source', 'freqN', 'nbN', 'vit'], 'ProPublica par défaut ; colle n\'importe quel flux RSS. Titres seulement, sans article.'],
+  ['MINI-BANDEAU BOURSE', ['bourse', 'freqB'], 'Ta watchlist (6 affichées max, ajoute un symbole à la télécommande) :', 'watch'],
+  ['RÉSEAU & VIE PRIVÉE', ['inet'], 'OFF = launcher 100 % hors ligne : plus de flux, de cours ni de météo, seulement l\'heure et les favoris. Aucune pub, aucun pistage. (ON ici pour la démo ; OFF par défaut dans le vrai launcher.)'],
+];
+const LAB = { design: 'Design de l\'accueil', theme: 'Thème', anim: 'Animations', horloge: 'Format de l\'heure', secondes: 'Afficher les secondes', datef: 'Format de la date', meteo: 'Météo à côté de l\'heure', ville: 'Ville', news: 'Bandeau d\'infos', source: 'Source', freqN: 'Mise à jour', nbN: 'Nombre de titres', vit: 'Vitesse de défilement', bourse: 'Mini-bandeau bourse', freqB: 'Mise à jour', inet: 'Autoriser internet (flux, cours, météo)' };
+function drawSet() {
+  const val = (k) => (k === 'design' ? `${num(ST.design)} ${D[ST.design].name}` : o(k));
+  document.getElementById('set').innerHTML = `<h2><span>PARAMÈTRES ▸ ACCUEIL</span><button id="reset">RÉINITIALISER</button></h2>
+  <p>Clique une ligne : valeur suivante (Maj + clic : précédente). Tout est mémorisé et appliqué aux 20 designs.</p>
+  ${GROUPS.map(([t, keys, note, ex]) => `<div class="grp"><h3>${t}</h3>${keys.map((k) => `<div class="rw" data-k="${k}"><span>${LAB[k]}</span><span class="v">◄ ${esc(val(k))} ►</span></div>`).join('')}
+  ${ex === 'favs' ? `<div class="chips">${POOL.map((n) => `<span class="chip ${ST.favs.includes(n) ? 'on' : ''}" data-f="${esc(n)}">${ST.favs.includes(n) ? ST.favs.indexOf(n) + 1 + ' ' : ''}${esc(n)}</span>`).join('')}</div>` : ''}
+  ${ex === 'watch' ? `<div class="chips">${WATCH.map((w) => `<span class="chip ${ST.watch.includes(w) ? 'on' : ''}" data-w="${esc(w)}">${esc(w)}</span>`).join('')}</div>` : ''}<small>${note}</small></div>`).join('')}
+  <div class="grp"><h3>CONFIG.JSON (lu par le launcher)</h3><pre>${esc(JSON.stringify({ design: num(ST.design), theme: o('theme'), favoris: ST.favs, horloge: o('horloge'), secondes: o('secondes') === 'ON', date: o('datef'), ville: o('ville'), meteo: o('meteo') === 'ON', news: { actif: o('news') === 'ON', source: o('source'), titres: parseInt(o('nbN')), maj: o('freqN') }, bourse: { actif: o('bourse') === 'ON', symboles: ST.watch, maj: o('freqB') }, internet: o('inet') === 'ON' }))}</pre></div>`;
+}
+document.getElementById('set').addEventListener('click', (e) => {
+  if (e.target.id === 'reset') { ST = DEF(); save(); drawAll(); return; }
+  const r = e.target.closest('.rw'), f = e.target.closest('.chip[data-f]'), w = e.target.closest('.chip[data-w]');
+  if (r) {
+    const k = r.dataset.k, step = e.shiftKey ? -1 : 1;
+    if (k === 'design') return selectDesign(ST.design + step);
+    ST.opt[k] = ((ST.opt[k] || 0) + step + OPT[k].length) % OPT[k].length;
+  } else if (f) {
+    const n = f.dataset.f;
+    if (ST.favs.includes(n)) { if (ST.favs.length > 4) ST.favs = ST.favs.filter((x) => x !== n); } else { ST.favs.push(n); if (ST.favs.length > 8) ST.favs.shift(); }
+  } else if (w) {
+    const s = w.dataset.w; ST.watch = ST.watch.includes(s) ? ST.watch.filter((x) => x !== s) : [...ST.watch, s];
+  } else return;
+  save(); drawAll();
+});
+document.getElementById('pv').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (b) selectDesign(ST.design + Number(b.dataset.d)); });
+document.getElementById('wrap').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) { selectDesign(Number(c.dataset.i)); document.getElementById('pv').scrollIntoView({ block: 'nearest' }); } });
+document.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') selectDesign(ST.design + 1); if (e.key === 'ArrowLeft') selectDesign(ST.design - 1); });
+addEventListener('resize', () => fit());
+document.fonts && document.fonts.ready.then(() => fit());
+drawAll();
+</script>
+</body>
+</html>

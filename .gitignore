@@ -1,0 +1,6 @@
+vendor/
+backups/
+launcher/build/
+launcher/keystore/
+.freetv-state.json
+node_modules/

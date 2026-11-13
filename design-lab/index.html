@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FREE_TV — 20 directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=VT323&family=Special+Elite&family=UnifrakturCook:wght@700&family=Share+Tech+Mono&family=Bebas+Neue&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: #fff; font: 13px/1.5 "IBM Plex Mono", Consolas, monospace; }
+header.top { padding: 22px 28px 14px; border-bottom: 2px solid #fff; background: #000; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+header.top h1 { margin: 0; font-size: 18px; letter-spacing: 3px; }
+header.top p { margin: 0; color: #8c8c8c; flex: 1; min-width: 260px; }
+#short { border: 2px solid #fff; padding: 4px 12px; letter-spacing: 1px; white-space: nowrap; position: fixed; right: 16px; bottom: 16px; z-index: 60; background: #000; box-shadow: 4px 4px 0 #333; }
+#short.has { background: #fff; color: #000; font-weight: 700; }
+.wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 34px 30px; padding: 28px; }
+.card.picked .meta b { background: #fff; color: #000; padding: 0 6px; }
+.meta { display: flex; gap: 12px; align-items: baseline; padding-top: 10px; flex-wrap: wrap; }
+.meta b { letter-spacing: 2px; }
+.meta span { color: #8c8c8c; flex: 1; min-width: 180px; }
+.meta button { background: #000; color: #fff; border: 2px solid #fff; font: inherit; font-weight: 700; padding: 1px 12px; cursor: pointer; letter-spacing: 1px; }
+.meta button:hover, .card.picked .meta button { background: #fff; color: #000; }
+.scr { position: relative; height: 340px; overflow: hidden; background: #000; color: #fff; font: 12px/1.4 "IBM Plex Mono", Consolas, monospace; border: 1px solid #333; }
+.scr * { box-sizing: border-box; }
+@keyframes bl { 50% { opacity: 0; } }
+.bl { animation: bl 1s steps(2) infinite; }
+
+/* 1 TUI */
+.d1 { padding: 14px 18px; }
+.d1 pre { margin: 0; font: 12px/1.38 "Cascadia Mono", "IBM Plex Mono", Consolas, monospace; white-space: pre; }
+.d1 i { font-style: normal; background: #fff; color: #000; }
+
+/* 2 FLIPPER */
+.d2 { background: #1a1a1a; display: flex; align-items: center; justify-content: center; gap: 26px; font-family: "Pixelify Sans", monospace; }
+.d2 .lcd { width: 384px; height: 192px; background: #fff; color: #000; padding: 4px; image-rendering: pixelated; display: flex; flex-direction: column; font-size: 15px; line-height: 1; border: 6px solid #000; outline: 2px solid #fff; position: relative; }
+.d2 .ttl { background: #000; color: #fff; padding: 3px 6px; display: flex; justify-content: space-between; margin: -4px -4px 4px; font-weight: 700; }
+.d2 ul { list-style: none; margin: 0; padding: 0 10px 0 0; flex: 1; }
+.d2 li { padding: 3px 6px; display: flex; justify-content: space-between; height: 19px; }
+.d2 li.cur { background: #000; color: #fff; clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px); }
+.d2 .sb { position: absolute; right: 6px; top: 34px; bottom: 26px; width: 3px; background: repeating-linear-gradient(#000 0 2px, #fff 2px 4px); }
+.d2 .sb::after { content: ""; position: absolute; left: -1px; top: 8px; width: 5px; height: 40px; background: #000; }
+.d2 .ft { display: flex; justify-content: space-between; font-size: 13px; padding: 0 2px; }
+.d2 .dp { display: grid; grid-template-columns: repeat(3, 28px); grid-auto-rows: 28px; gap: 3px; }
+.d2 .dp span { border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.d2 .dp .ok { background: #fff; color: #000; font-weight: 700; }
+.d2 .dp .x { border: 0; }
+.d2 small { display: block; color: #8c8c8c; font-size: 11px; margin-top: 12px; line-height: 1.4; width: 100px; }
+
+/* 3 GAZETTE */
+.d3 { background: #f1efe9; color: #111; font-family: Georgia, "Times New Roman", serif; padding: 12px 20px; }
+.d3 .mast { font: 700 32px/1 "UnifrakturCook", Georgia, serif; text-align: center; border-bottom: 3px double #111; padding-bottom: 6px; }
+.d3 .date { display: flex; justify-content: space-between; font: 10px "IBM Plex Mono", monospace; letter-spacing: 1px; border-bottom: 1px solid #111; padding: 3px 0; text-transform: uppercase; }
+.d3 .body { display: grid; grid-template-columns: 1fr 170px; gap: 16px; margin-top: 8px; }
+.d3 h2 { font: 900 24px/1.02 Georgia, serif; margin: 0 0 4px; }
+.d3 h3 { font-style: italic; font-weight: 400; margin: 0 0 6px; font-size: 12px; border-bottom: 1px solid #111; padding-bottom: 4px; }
+.d3 .cols { column-count: 2; column-gap: 14px; column-rule: 1px solid #111; font-size: 11px; line-height: 1.35; text-align: justify; hyphens: auto; }
+.d3 .cols p { margin: 0 0 6px; } .d3 .cols p:first-child::first-letter { font: 900 30px/0.85 Georgia; float: left; padding: 2px 4px 0 0; }
+.d3 aside { border-left: 3px solid #111; padding-left: 12px; }
+.d3 aside h4 { margin: 0 0 6px; font: 700 10px "IBM Plex Mono", monospace; letter-spacing: 2px; text-align: center; border-bottom: 1px solid #111; padding-bottom: 3px; }
+.d3 .ad { border: 1px solid #111; padding: 3px 5px; margin-bottom: 5px; font-size: 10px; line-height: 1.25; }
+.d3 .ad.x { background: #111; color: #f1efe9; }
+.d3 .ad b { font-size: 11px; }
+
+/* 4 SWISS */
+.d4 { background: #fff; color: #000; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; display: grid; grid-template-columns: 210px 1fr; border: 0; }
+.d4 .l { padding: 16px 18px; border-right: 1px solid #000; display: flex; flex-direction: column; }
+.d4 .n { font: 400 118px/0.8 "Archivo Black", "Arial Black", sans-serif; letter-spacing: -6px; margin: 6px 0 4px -6px; }
+.d4 .l small { font-size: 10px; letter-spacing: .5px; line-height: 1.3; }
+.d4 nav { margin-top: auto; font-size: 12px; font-weight: 700; line-height: 1.55; columns: 2; }
+.d4 nav div { break-inside: avoid; } .d4 nav .c { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 2px; }
+.d4 nav span { font-weight: 400; margin-right: 4px; }
+.d4 .r { padding: 16px 20px; display: flex; flex-direction: column; }
+.d4 h2 { font: 700 34px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: -1.5px; margin: 0 0 12px; }
+.d4 .it { display: grid; grid-template-columns: 26px 1fr 60px 16px; border-top: 1px solid #000; padding: 6px 0; font-size: 12px; align-items: baseline; }
+.d4 .it:last-of-type { border-bottom: 1px solid #000; }
+.d4 .it span:first-child { font-size: 10px; } .d4 .it em { font-style: normal; font-size: 10px; text-align: right; }
+.d4 .it.s b::before { content: ""; display: inline-block; width: 9px; height: 9px; background: #000; margin-right: 6px; }
+.d4 .it.o { opacity: .35; }
+.d4 .bar { margin-top: auto; height: 10px; background: #000; display: flex; } .d4 .bar i { width: 62%; background: #000; } .d4 .bar::after { content: ""; flex: 1; background: repeating-linear-gradient(90deg, #000 0 1px, #fff 1px 4px); }
+
+/* 5 BRUTALIST */
+.d5 { background: #fff; color: #000; font-family: "Times New Roman", Times, serif; padding: 12px 16px; font-size: 14px; }
+.d5 h1 { font: 900 44px/0.9 Arial, Helvetica, sans-serif; margin: 0; letter-spacing: -2px; text-transform: uppercase; display: inline-block; background: #000; color: #fff; padding: 2px 8px; }
+.d5 .mq { border: 4px solid #000; border-left: 0; border-right: 0; margin: 8px -16px; overflow: hidden; white-space: nowrap; font: 700 13px Arial; padding: 2px 0; }
+.d5 .mq span { display: inline-block; animation: mq 14s linear infinite; } @keyframes mq { to { transform: translateX(-50%); } }
+.d5 .g { display: grid; grid-template-columns: 1fr 150px; gap: 16px; }
+.d5 .b1 { border: 4px solid #000; box-shadow: 8px 8px 0 #000; padding: 8px 10px; }
+.d5 .b1 label { display: block; line-height: 1.5; }
+.d5 .b1 a { color: #000; text-decoration: underline; font-weight: 700; }
+.d5 .b1 code { font: 11px monospace; margin-left: 4px; background: #ddd; padding: 0 3px; }
+.d5 .b2 { border: 4px solid #000; background: #000; color: #fff; padding: 6px 10px; font: 900 56px/1 Arial; text-align: center; }
+.d5 .b2 small { display: block; font: 700 11px Arial; letter-spacing: 1px; }
+.d5 button { display: block; width: 100%; margin-top: 12px; font: 900 15px Arial; border: 4px solid #000; background: #fff; padding: 8px; cursor: pointer; box-shadow: 5px 5px 0 #000; text-transform: uppercase; }
+.d5 button:hover { background: #000; color: #fff; }
+
+/* 6 BLUEPRINT */
+.d6 { background: #000; } .d6 svg { width: 100%; height: 100%; display: block; } .d6 text { font-family: "Share Tech Mono", monospace; fill: #fff; font-size: 9px; letter-spacing: .5px; }
+
+/* 7 RECEIPT */
+.d7 { background: #000; display: flex; justify-content: center; align-items: flex-start; background-image: repeating-linear-gradient(90deg, #111 0 1px, #000 1px 8px); }
+.d7 .p { width: 270px; background: #fafafa; color: #111; font: 11px/1.3 "Share Tech Mono", "Courier New", monospace; padding: 10px 14px 24px; margin-top: 8px; position: relative; box-shadow: 0 0 0 1px #444; }
+.d7 .p::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: linear-gradient(-45deg, transparent 5px, #fafafa 0) 0 0/10px 8px, linear-gradient(45deg, transparent 5px, #fafafa 0) 0 0/10px 8px; }
+.d7 .c { text-align: center; } .d7 h3 { margin: 0; text-align: center; font: 700 24px/1 "Share Tech Mono", monospace; letter-spacing: 4px; }
+.d7 hr { border: 0; border-top: 1px dashed #111; margin: 5px 0; }
+.d7 .r { display: flex; } .d7 .r i { flex: 1; border-bottom: 1px dotted #111; margin: 0 3px 3px; font-style: normal; }
+.d7 .t { font-size: 14px; font-weight: 700; } .d7 .bc { height: 26px; margin: 6px 10px 2px; background: repeating-linear-gradient(90deg, #111 0 2px, #fafafa 2px 3px, #111 3px 4px, #fafafa 4px 7px, #111 7px 8px, #fafafa 8px 9px); }
+
+/* 8 NORTON */
+.d8 { display: flex; flex-direction: column; font: 12px/1.3 "IBM Plex Mono", monospace; }
+.d8 .mn { background: #fff; color: #000; display: flex; gap: 16px; padding: 1px 8px; font-weight: 700; } .d8 .mn span:last-child { margin-left: auto; }
+.d8 .pn { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr; gap: 0; padding: 4px; min-height: 0; }
+.d8 .pa { border: 3px double #fff; position: relative; padding: 8px 6px 2px; margin: 6px 2px 0; }
+.d8 .pa > b { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #000; padding: 0 6px; font-weight: 700; }
+.d8 .pa div { white-space: pre; display: flex; justify-content: space-between; padding: 0 4px; }
+.d8 .pa div.cur { background: #fff; color: #000; } .d8 .pa .dm { color: #8c8c8c; } .d8 .pa .cur .dm { color: #444; }
+.d8 .cmd { padding: 2px 8px; } .d8 .fk { display: flex; } .d8 .fk span { flex: 1; padding: 0 3px; white-space: nowrap; overflow: hidden; font-size: 11px; } .d8 .fk b { background: #fff; color: #000; margin-right: 3px; padding: 0 2px; }
+
+/* 9 CRT */
+.d9 { background: #040404; color: #eee; font: 17px/1 "VT323", monospace; padding: 12px 22px; text-shadow: 0 0 3px #fff, 0 0 12px rgba(255,255,255,.55); animation: fk 4s infinite steps(1); }
+@keyframes fk { 0%, 100% { opacity: 1; } 47% { opacity: .96; } 48% { opacity: .88; } 49% { opacity: 1; } }
+.d9::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.34) 0 1px, transparent 1px 3px); pointer-events: none; z-index: 3; }
+.d9::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.85) 100%); pointer-events: none; z-index: 3; }
+.d9 .big { font-size: 34px; letter-spacing: 6px; line-height: .9; margin-bottom: 2px; } .d9 pre { margin: 0; font: inherit; } .d9 u { text-decoration: none; background: #eee; color: #000; text-shadow: none; padding: 0 3px; }
+
+/* 10 SCOPE */
+.d10 { display: grid; grid-template-columns: 1fr 116px; } .d10 svg { width: 100%; height: 100%; display: block; } .d10 text { font-family: "Share Tech Mono", monospace; fill: #fff; font-size: 10px; }
+.d10 .sk { display: flex; flex-direction: column; gap: 6px; padding: 28px 8px 8px 4px; font: 11px "Share Tech Mono", monospace; }
+.d10 .sk div { border: 1px solid #fff; padding: 5px 6px; text-align: center; letter-spacing: 1px; } .d10 .sk div.cur { background: #fff; color: #000; font-weight: 700; } .d10 .sk small { color: #8c8c8c; text-align: center; margin-top: auto; }
+
+/* 11 MAC 1984 */
+.d11 { background: #fff repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0/4px 4px; font-family: "Pixelify Sans", monospace; font-size: 14px; color: #000; }
+.d11 .mb { background: #fff; border-bottom: 2px solid #000; padding: 1px 10px; display: flex; gap: 16px; font-weight: 700; position: relative; z-index: 2; }
+.d11 .w { position: absolute; background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.d11 .tb { height: 20px; border-bottom: 2px solid #000; background: repeating-linear-gradient(#000 0 1px, #fff 1px 3px); text-align: center; position: relative; }
+.d11 .tb b { background: #fff; padding: 0 8px; position: relative; top: 0; line-height: 18px; display: inline-block; font-weight: 700; } .d11 .tb::before { content: ""; position: absolute; left: 6px; top: 4px; width: 11px; height: 11px; border: 2px solid #000; background: #fff; }
+.d11 .li { padding: 4px 8px; } .d11 .li div { display: flex; gap: 8px; padding: 1px 4px; align-items: center; } .d11 .li div.cur { background: #000; color: #fff; }
+.d11 .cb { width: 11px; height: 11px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; flex: none; }
+.d11 .dlg { padding: 10px 12px; font-size: 13px; } .d11 .dlg .bt { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; } .d11 .dlg .bt span { border: 2px solid #000; padding: 0 12px; } .d11 .dlg .bt span.ok { outline: 2px solid #000; outline-offset: 2px; border-width: 2px; font-weight: 700; }
+.d11 .ic { position: absolute; text-align: center; font-size: 12px; background: #fff; padding: 0 3px; }
+
+/* 12 RPG */
+.d12 { font-family: "Pixelify Sans", monospace; font-size: 14px; padding: 8px; display: grid; grid-template-columns: 112px 1fr 142px; grid-template-rows: 1fr 76px; gap: 6px; }
+.d12 .bx { border: 4px double #fff; padding: 6px 8px; background: #000; } .d12 .bx div { display: flex; justify-content: space-between; line-height: 1.55; }
+.d12 .bx { padding-left: 20px; } .d12 .bx > div { position: relative; } .d12 .cur::before { content: "▶"; position: absolute; left: -15px; } .d12 .dg .cur::before { left: -15px; } .d12 .dim { color: #8c8c8c; }
+.d12 .dg { grid-column: 1 / 4; } .d12 .dg p { margin: 0 0 4px; }
+/* 13 HUD */
+.d13 { font-family: "Share Tech Mono", monospace; font-size: 11px; padding: 10px; display: grid; grid-template-columns: 158px 1fr 118px; gap: 8px; }
+.d13 .pn { border: 1px solid #2c2c2c; padding: 8px; position: relative; background:
+  linear-gradient(#fff,#fff) 0 0/12px 1px no-repeat, linear-gradient(#fff,#fff) 0 0/1px 12px no-repeat,
+  linear-gradient(#fff,#fff) 100% 0/12px 1px no-repeat, linear-gradient(#fff,#fff) 100% 0/1px 12px no-repeat,
+  linear-gradient(#fff,#fff) 0 100%/12px 1px no-repeat, linear-gradient(#fff,#fff) 0 100%/1px 12px no-repeat,
+  linear-gradient(#fff,#fff) 100% 100%/12px 1px no-repeat, linear-gradient(#fff,#fff) 100% 100%/1px 12px no-repeat; }
+.d13 h5 { margin: 0 0 6px; font-weight: 400; letter-spacing: 3px; color: #8c8c8c; font-size: 10px; }
+.d13 .tg { display: flex; justify-content: space-between; padding: 4px 8px; margin: 3px 0; border: 1px solid transparent; } .d13 .tg.cur { border-color: #fff; background: rgba(255,255,255,.1); } .d13 .tg.cur::before { content: "◤"; margin-right: 4px; }
+.d13 .mic div { display: flex; justify-content: space-between; color: #8c8c8c; line-height: 1.5; } .d13 .mic b { color: #fff; font-weight: 400; }
+.d13 .bars { display: flex; gap: 2px; align-items: flex-end; height: 40px; margin-top: 8px; } .d13 .bars i { flex: 1; background: #fff; }
+
+/* 14 SHEET */
+.d14 { background: #fff; color: #000; font: 11px/1 Calibri, Arial, sans-serif; display: flex; flex-direction: column; }
+.d14 .rb { background: #f3f3f3; border-bottom: 1px solid #c6c6c6; padding: 3px 8px; display: flex; gap: 14px; } .d14 .fx { display: flex; border-bottom: 1px solid #c6c6c6; } .d14 .fx span { padding: 3px 8px; border-right: 1px solid #c6c6c6; } .d14 .fx span:last-child { flex: 1; border: 0; font-family: monospace; }
+.d14 table { border-collapse: collapse; width: 100%; table-layout: fixed; } .d14 td, .d14 th { border: 1px solid #d4d4d4; padding: 3px 6px; height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; text-align: left; }
+.d14 th { background: #f0f0f0; text-align: center; color: #444; } .d14 td.h { background: #f0f0f0; text-align: center; color: #444; width: 26px; } .d14 tr.hd td { font-weight: 700; background: #000; color: #fff; }
+.d14 td.sc { outline: 2px solid #000; outline-offset: -2px; } .d14 .db { display: block; height: 9px; background: #000; }
+.d14 .tabs { margin-top: auto; background: #f3f3f3; border-top: 1px solid #c6c6c6; display: flex; } .d14 .tabs span { padding: 4px 12px; border-right: 1px solid #c6c6c6; } .d14 .tabs span.cur { background: #fff; font-weight: 700; border-top: 2px solid #000; margin-top: -1px; }
+
+/* 15 PALETTE */
+.d15 { background: #000 radial-gradient(#222 1px, transparent 1px) 0 0/14px 14px; display: flex; justify-content: center; padding-top: 28px; font-family: "IBM Plex Mono", monospace; }
+.d15 .pl { width: 470px; border: 2px solid #fff; background: #000; box-shadow: 8px 8px 0 #333; align-self: flex-start; }
+.d15 .in { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 18px; border-bottom: 2px solid #fff; } .d15 .in::after { content: "█"; animation: bl 1s steps(2) infinite; margin-left: -8px; }
+.d15 .in span { color: #8c8c8c; } .d15 .in em { margin-left: auto; font-style: normal; font-size: 10px; border: 1px solid #8c8c8c; padding: 0 5px; color: #8c8c8c; order: 3; }
+.d15 .gh { padding: 5px 14px; font-size: 10px; letter-spacing: 3px; color: #8c8c8c; } .d15 .rw { display: flex; justify-content: space-between; padding: 6px 14px; align-items: center; } .d15 .rw.cur { background: #fff; color: #000; } .d15 u { text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.d15 kbd { font: 10px "IBM Plex Mono"; border: 1px solid currentColor; padding: 0 5px; opacity: .8; }
+.d15 .ft { border-top: 1px dashed #444; padding: 6px 14px; color: #8c8c8c; font-size: 10px; display: flex; gap: 14px; }
+
+/* 16 KANBAN */
+.d16 { padding: 10px 12px; display: flex; flex-direction: column; font-family: "IBM Plex Mono", monospace; }
+.d16 .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; } .d16 .hd b { letter-spacing: 3px; font-size: 13px; } .d16 .hd span { color: #8c8c8c; flex: 1; font-size: 11px; } .d16 .hd em { font-style: normal; border: 2px solid #fff; background: #fff; color: #000; font-weight: 700; padding: 1px 10px; }
+.d16 .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex: 1; min-height: 0; }
+.d16 .col { border: 2px dashed #555; padding: 6px; display: flex; flex-direction: column; gap: 7px; } .d16 .col h6 { margin: 0 0 2px; font-size: 10px; letter-spacing: 2px; display: flex; justify-content: space-between; } .d16 .col h6 i { font-style: normal; border: 1px solid #fff; padding: 0 5px; }
+.d16 .cd { border: 2px solid #fff; padding: 5px 7px; box-shadow: 4px 4px 0 #333; background: #000; font-size: 11px; line-height: 1.3; } .d16 .cd small { display: block; color: #8c8c8c; font-size: 9px; } .d16 .cd.mv { transform: rotate(-3deg) translate(6px, -4px); box-shadow: 8px 8px 0 #fff; background: #fff; color: #000; } .d16 .cd.mv small { color: #444; }
+.d16 .cd.ds { border-style: dashed; color: #8c8c8c; box-shadow: none; text-decoration: line-through; } .d16 .drop { border: 2px dashed #fff; text-align: center; padding: 8px 0; font-size: 10px; letter-spacing: 2px; color: #8c8c8c; }
+
+/* 17 BAUHAUS */
+.d17 { background: #f4f4f4; color: #000; } .d17 > * { position: absolute; }
+.d17 .ci { left: 30px; top: 18px; width: 186px; height: 186px; background: #000; border-radius: 50%; color: #f4f4f4; display: flex; align-items: center; justify-content: center; font: 400 112px/1 "Bebas Neue", Impact, sans-serif; letter-spacing: 2px; }
+.d17 .sq { left: 228px; top: 58px; width: 110px; height: 110px; border: 14px solid #000; background: transparent; mix-blend-mode: normal; }
+.d17 .tr { right: 30px; top: 24px; width: 150px; height: 130px; background: #000; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.d17 .bar { left: -10px; top: 206px; height: 16px; background: #000; transform: rotate(-4deg); transform-origin: left; width: 120%; }
+.d17 .hl { left: 28px; bottom: 12px; font: 400 52px/0.88 "Bebas Neue", Impact, sans-serif; letter-spacing: 1px; }
+.d17 .ls { right: 24px; bottom: 16px; width: 230px; font: 700 11px/1.5 "Helvetica Neue", Arial, sans-serif; text-transform: uppercase; } .d17 .ls div { display: flex; justify-content: space-between; border-bottom: 2px solid #000; } .d17 .ls div.s { background: #000; color: #f4f4f4; padding: 0 4px; margin: 0 -4px; }
+.d17 .sm { right: 36px; top: 172px; width: 110px; height: 110px; border-radius: 50%; border: 12px solid #000; border-right-color: transparent; border-bottom-color: transparent; transform: rotate(20deg); }
+.d17 .vt { left: 6px; top: 0; font: 700 9px "Helvetica Neue", Arial; letter-spacing: 3px; writing-mode: vertical-rl; transform: rotate(180deg); top: 70px; }
+
+/* 18 DOSSIER */
+.d18 { background: #d9d9d9; padding: 14px 22px; display: flex; justify-content: center; }
+.d18 .pp { background: #f6f6f4; color: #111; width: 100%; padding: 14px 20px; font: 12px/1.35 "Special Elite", "Courier New", monospace; box-shadow: 4px 4px 0 #888; position: relative; }
+.d18 .pp::before { content: ""; position: absolute; left: 40px; top: -6px; width: 60px; height: 16px; background: #bbb; transform: rotate(-3deg); }
+.d18 h4 { margin: 0; font: 400 20px/1 "Special Elite", monospace; letter-spacing: 3px; border: 3px solid #111; display: inline-block; padding: 1px 8px; } .d18 .hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; } .d18 .hdr small { text-align: right; font-size: 10px; line-height: 1.3; }
+.d18 .ln { display: grid; grid-template-columns: 26px 1fr 66px 90px; padding: 2px 0; border-bottom: 1px solid #111; } .d18 .rd { background: #111; color: #111; user-select: none; } .d18 .ln:hover .rd, .d18 .rd:hover { background: transparent; color: #111; }
+.d18 .stp { position: absolute; right: 30px; bottom: 26px; border: 4px solid #111; padding: 1px 10px; font: 400 22px "Special Elite"; transform: rotate(-9deg); letter-spacing: 3px; opacity: .85; } .d18 .stp small { display: block; font-size: 9px; text-align: center; letter-spacing: 2px; border-top: 2px solid #111; }
+
+/* 19 SPLIT FLAP */
+.d19 { padding: 12px 14px; font-family: "Share Tech Mono", "IBM Plex Mono", monospace; background: #0b0b0b; }
+.d19 .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; letter-spacing: 4px; font-size: 14px; font-weight: 700; } .d19 .hd span { font-size: 22px; letter-spacing: 3px; }
+.d19 .rw { display: flex; gap: 14px; margin-bottom: 4px; } .d19 .g { display: flex; gap: 1px; }
+.d19 .t { width: 13px; height: 22px; background: linear-gradient(#202020 0 49%, #000 49% 51%, #151515 51%); color: #f0f0f0; text-align: center; font: 700 15px/22px "Share Tech Mono", monospace; display: inline-block; }
+.d19 .hc .t { background: none; color: #8c8c8c; font-size: 11px; height: 14px; line-height: 14px; }
+.d19 .iv .t { background: linear-gradient(#f0f0f0 0 49%, #aaa 49% 51%, #e0e0e0 51%); color: #000; } .d19 .dm .t { color: #555; }
+.d19 .fl .t { animation: fl 6s infinite; } @keyframes fl { 0%, 92%, 100% { transform: rotateX(0); } 96% { transform: rotateX(90deg); } }
+.d19 .ft { margin-top: 10px; color: #8c8c8c; font-size: 11px; letter-spacing: 2px; display: flex; justify-content: space-between; }
+
+/* 20 RADAR */
+.d20 { display: grid; grid-template-columns: 340px 1fr; overflow: hidden; contain: paint; font-family: "Share Tech Mono", "IBM Plex Mono", monospace; }
+.d20 .rd { position: relative; } .d20 svg { position: absolute; inset: 0; width: 100%; height: 100%; } .d20 text { font-family: "Share Tech Mono", monospace; fill: #fff; font-size: 9px; }
+.d20 .sw { position: absolute; left: 20px; top: 20px; width: 300px; height: 300px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 290deg, rgba(255,255,255,.4) 359deg, #fff 360deg); animation: sp 5s linear infinite; mask: radial-gradient(circle, #000 0 69%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 0 69%, transparent 70%); opacity: .55; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.d20 .pn { padding: 14px 14px 12px 4px; display: flex; flex-direction: column; gap: 7px; font-size: 11px; } .d20 .pn h5 { margin: 0; font-weight: 400; letter-spacing: 3px; font-size: 10px; color: #8c8c8c; border-bottom: 1px solid #444; padding-bottom: 3px; }
+.d20 .pn div { display: flex; justify-content: space-between; } .d20 .pn button { margin-top: auto; background: #fff; color: #000; border: 0; font: 700 13px "Share Tech Mono", monospace; letter-spacing: 3px; padding: 8px; }
+.d20 .lg { color: #8c8c8c; font-size: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>FREE_TV // 20 DIRECTIONS</h1>
+  <p>Le même écran (DEBLOAT) dessiné dans 20 univers. Seule la couleur reste noir &amp; blanc : tout le reste change (mise en page, métaphore, typo, interaction). Clique PICK sur ceux qui te parlent et dis-moi les numéros.</p>
+  <div id="short">SHORTLIST : —</div>
+</header>
+<div class="wrap" id="wrap"></div>
+
+<script>
+'use strict';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const TABS = ['Device', 'Debloat', 'Privacy', 'Perf', 'Security', 'Apps', 'Remote', 'Undo'];
+// st : sel = coché, act = actif, off = déjà désactivé, lock = protégé
+const PK = [
+  { n: 'Ad Services', p: 'com.tcl.adservice', c: 'ads', r: 'safe', st: 'sel', ram: 38 },
+  { n: 'Telemetry', p: 'com.sony.telemetry', c: 'tracker', r: 'safe', st: 'sel', ram: 52 },
+  { n: 'Promo Widget', p: 'com.vendor.promo', c: 'ads', r: 'safe', st: 'sel', ram: 24 },
+  { n: 'Demo Mode', p: 'com.tcl.demomode', c: 'bloat', r: 'safe', st: 'act', ram: 11 },
+  { n: 'Partner Hub', p: 'com.mitv.partnerhub', c: 'bloat', r: 'medium', st: 'act', ram: 64 },
+  { n: 'Game Store', p: 'com.tcl.gamestore', c: 'bloat', r: 'safe', st: 'off', ram: 0 },
+  { n: 'Stock Home', p: 'com.google.tv.home', c: 'launcher', r: 'locked', st: 'lock', ram: 90 },
+];
+const MARK = { sel: '[x]', act: '[ ]', off: '[■]', lock: '[#]' };
+const bar = (p, n = 20) => { const f = Math.round(p / 100 * n); return '█'.repeat(f) + '░'.repeat(n - f); };
+const pad = (s, n, c = ' ') => { s = String(s); return s.length >= n ? s.slice(0, n) : s + c.repeat(n - s.length); };
+
+const D = [];
+const add = (name, concept, cls, html) => D.push({ name, concept, cls, html });
+
+/* 1 ─ TUI ─────────────────────────────────────────────── */
+add('TUI NCURSES', 'Plein écran texte, cadres en caractères de dessin, tout au clavier. BlackArch pur jus.', 'd1', (() => {
+  const W = 64;
+  const line = (segs) => { if (typeof segs === 'string') segs = [[segs]]; const len = segs.reduce((a, s) => a + s[0].length, 0); return '│' + segs.map(([t, i]) => i ? `<i>${esc(t)}</i>` : esc(t)).join('') + ' '.repeat(Math.max(0, W - len)) + '│'; };
+  const L = '─[ FREE_TV v1.0 ]', R = '[ * BRAVIA KD-55X80J ]─';
+  const out = ['┌' + L + '─'.repeat(W - L.length - R.length) + R + '┐'];
+  out.push(line([[' '], ...TABS.map((t) => [` ${t.toUpperCase()} `, t === 'Debloat'])]));
+  out.push('├' + '─'.repeat(W) + '┤');
+  out.push(line(' PACKAGES · profile BALANCED · 3 selected'));
+  out.push(line(' ' + pad('', 4) + pad('NAME', 16) + pad('PACKAGE', 22) + pad('TYPE', 9) + 'RISK'));
+  PK.forEach((k, i) => { const t = ' ' + MARK[k.st] + ' ' + pad(k.n, 16) + pad(k.p, 22) + pad(k.c, 9) + k.r.toUpperCase(); out.push(line(i === 1 ? [[pad(t, W), true]] : t)); });
+  out.push(line(''));
+  out.push(line(' > 3 selected. ENTER to disable. Nothing is uninstalled.'));
+  out.push('├' + '─'.repeat(W) + '┤');
+  out.push(line(` RAM  ${bar(62, 18)} 62%   DISK ${bar(41, 18)} 41%`));
+  const K = '─ SPACE select · ENTER apply · U undo · L lock · Q quit ';
+  out.push('└' + K + '─'.repeat(W - K.length) + '┘');
+  return `<pre>${out.join('\n')}</pre>`;
+})());
+
+/* 2 ─ FLIPPER ─────────────────────────────────────────── */
+add('FLIPPER 1-BIT', 'Écran 128×64 en pixels, police bitmap, barre inversée, D-pad. Navigation à 5 boutons.', 'd2', `
+  <div class="lcd"><div class="ttl"><span>Debloat</span><span>3 sel</span></div>
+    <ul>${PK.slice(0, 6).map((k, i) => `<li class="${i === 1 ? 'cur' : ''}"><span>${k.n}</span><span>${k.st === 'sel' ? '[x]' : k.st === 'off' ? '[■]' : '[ ]'}</span></li>`).join('')}</ul>
+    <div class="sb"></div><div class="ft"><span>◄ Back</span><span>OK Toggle</span><span>Apply ►</span></div></div>
+  <div><div class="dp"><span class="x"></span><span>▲</span><span class="x"></span><span>◄</span><span class="ok">OK</span><span>►</span><span class="x"></span><span>▼</span><span class="x"></span></div>
+  <small>128×64 px<br>1 bit / pixel<br>5 touches : tout le<br>dashboard tient dedans.</small></div>`);
+
+/* 3 ─ GAZETTE ─────────────────────────────────────────── */
+add('GAZETTE', 'Une-de-journal : manchette, colonnes justifiées, petites annonces. Le tableau de bord se lit comme un quotidien.', 'd3', `
+  <div class="mast">The FREE_TV Gazette</div>
+  <div class="date"><span>Vol. I · No. 192</span><span>Vendredi 13 novembre 2026</span><span>Prix : gratuit</span></div>
+  <div class="body"><div>
+    <h2>TV jugée sûre à 74 % ; trois mouchards évincés</h2>
+    <h3>Notre envoyé spécial dans le salon rapporte que 184 Mo de mémoire ont été rendus au peuple.</h3>
+    <div class="cols"><p>La Bravia KD-55X80J, connectée depuis 192.168.1.42, a été soumise hier à un audit de sécurité. Les inspecteurs n'ont relevé aucun point critique, mais deux avertissements mineurs concernant le débogage réseau.</p>
+    <p>Trois paquets — régie publicitaire, télémétrie et widget promotionnel — attendent désormais leur désactivation. Aucun n'est désinstallé : le journal permet de tout annuler. Le lanceur d'origine, protégé, ne sera pas inquiété.</p></div>
+  </div>
+  <aside><h4>PETITES ANNONCES</h4>
+    ${PK.slice(0, 5).map((k) => `<div class="ad ${k.st === 'sel' ? 'x' : ''}"><b>${k.st === 'sel' ? 'À SUPPRIMER' : k.st === 'off' ? 'ÉVINCÉ' : 'EN SURVEILLANCE'} :</b> ${esc(k.n)}. ${k.c}, risque ${k.r}.</div>`).join('')}
+  </aside></div>`);
+
+/* 4 ─ SWISS ───────────────────────────────────────────── */
+add('SWISS POSTER', 'Style typographique international : chiffres géants, grille, filets fins, zéro décor.', 'd4', `
+  <div class="l"><small>FREE_TV<br>Android TV toolkit<br>Bravia KD-55X80J</small><div class="n">74</div><small>/100 — score sécurité<br>RAM libre 62 % · Disque 41 %</small>
+    <nav>${TABS.map((t, i) => `<div class="${t === 'Debloat' ? 'c' : ''}"><span>0${i + 1}</span>${t}</div>`).join('')}</nav></div>
+  <div class="r"><h2>Debloat.</h2>
+    ${PK.map((k, i) => `<div class="it ${k.st === 'sel' ? 's' : ''} ${k.st === 'off' ? 'o' : ''}"><span>0${i + 1}</span><b>${k.n}</b><em>${k.c}</em><em>${k.st === 'lock' ? '#' : k.st === 'off' ? '×' : ''}</em></div>`).join('')}
+    <div class="bar"><i></i></div></div>`);
+
+/* 5 ─ BRUTALIST ───────────────────────────────────────── */
+add('BRUTALIST WEB', 'Web brut : typo système, bordures de 4 px, ombres dures, cases à cocher natives, bandeau défilant.', 'd5', `
+  <h1>FREE_TV</h1><div class="mq"><span>★ NO ADS ★ NO TRACKERS ★ NO NONSENSE ★ NO ADS ★ NO TRACKERS ★ NO NONSENSE ★ NO ADS ★ NO TRACKERS ★ NO NONSENSE ★ NO ADS ★ NO TRACKERS ★ NO NONSENSE ★</span></div>
+  <div class="g"><div class="b1">${PK.slice(0, 6).map((k) => `<label><input type="checkbox" ${k.st === 'sel' ? 'checked' : ''} ${k.st === 'off' ? 'disabled' : ''}> <a href="#" onclick="return false">${k.n}</a><code>${k.p}</code></label>`).join('')}</div>
+  <div><div class="b2">74<small>/100 SECURE</small></div><button>Disable 3 things</button></div></div>`);
+
+/* 6 ─ BLUEPRINT ───────────────────────────────────────── */
+add('BLUEPRINT', "Planche d'ingénieur : la TV en vue technique, cotes, repères numérotés et cartouche. Chaque paquet est une pièce.", 'd6', (() => {
+  const call = (n, x, y, tx, ty) => `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#fff" stroke-width=".7"/><circle cx="${x}" cy="${y}" r="8" fill="#000" stroke="#fff"/><text x="${x}" y="${y + 3}" text-anchor="middle">${n}</text>`;
+  const rows = [['1', 'AD SERVICES', 'DISABLE'], ['2', 'TELEMETRY', 'DISABLE'], ['3', 'PROMO WIDGET', 'DISABLE'], ['4', 'DEMO MODE', 'KEEP'], ['5', 'STOCK HOME', 'LOCKED']];
+  return `<svg viewBox="0 0 560 340">
+  <defs><pattern id="g1" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#1c1c1c" stroke-width=".6"/></pattern>
+  <pattern id="g2" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#333" stroke-width=".8"/></pattern>
+  <marker id="ar" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" fill="#fff"/></marker></defs>
+  <rect width="560" height="340" fill="url(#g1)"/><rect width="560" height="340" fill="url(#g2)"/>
+  <rect x="8" y="8" width="544" height="324" fill="none" stroke="#fff" stroke-width="1.5"/>
+  <g fill="none" stroke="#fff" stroke-width="1.2"><rect x="70" y="60" width="240" height="140"/><rect x="80" y="70" width="220" height="104" stroke-dasharray="4 3"/>
+    <path d="M150 200 L142 232 M230 200 L238 232 M120 232 H260"/><rect x="170" y="180" width="60" height="10" stroke-width=".8"/>
+    <path d="M70 130 H60 M310 130 H320" stroke-dasharray="2 2"/></g>
+  <g stroke="#fff" stroke-width=".7" fill="none"><line x1="70" y1="256" x2="310" y2="256" marker-start="url(#ar)" marker-end="url(#ar)"/><line x1="70" y1="200" x2="70" y2="262"/><line x1="310" y1="200" x2="310" y2="262"/>
+    <line x1="38" y1="60" x2="38" y2="200" marker-start="url(#ar)" marker-end="url(#ar)"/><line x1="34" y1="60" x2="70" y2="60"/><line x1="34" y1="200" x2="70" y2="200"/></g>
+  <text x="190" y="250" text-anchor="middle">1230 (55")</text><text x="30" y="135" transform="rotate(-90 30 135)" text-anchor="middle">720</text>
+  <text x="190" y="52" text-anchor="middle" style="font-size:11px">BRAVIA KD-55X80J — VUE DE FACE — ECH 1:10</text>
+  ${call(1, 92, 88, 92, 88)}${call(2, 295, 150, 295, 150)}${call(3, 190, 168, 190, 168)}${call(4, 190, 222, 190, 222)}${call(5, 110, 190, 110, 190)}
+  <g><rect x="340" y="22" width="200" height="130" fill="none" stroke="#fff"/><line x1="340" y1="40" x2="540" y2="40" stroke="#fff"/><line x1="362" y1="22" x2="362" y2="152" stroke="#fff"/><line x1="470" y1="22" x2="470" y2="152" stroke="#fff"/>
+    <text x="346" y="35">N°</text><text x="368" y="35">PIÈCE</text><text x="476" y="35">ACTION</text>
+    ${rows.map((r, i) => `<text x="348" y="${58 + i * 22}">${r[0]}</text><text x="368" y="${58 + i * 22}">${r[1]}</text><text x="476" y="${58 + i * 22}" ${r[2] === 'DISABLE' ? 'style="font-weight:700"' : ''}>${r[2]}</text><line x1="340" y1="${64 + i * 22}" x2="540" y2="${64 + i * 22}" stroke="#444"/>`).join('')}</g>
+  <g><rect x="340" y="258" width="200" height="62" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="340" y1="278" x2="540" y2="278" stroke="#fff"/><line x1="340" y1="298" x2="470" y2="298" stroke="#fff"/><line x1="470" y1="278" x2="470" y2="320" stroke="#fff"/>
+    <text x="346" y="272" style="font-size:11px">FREE_TV — DEBLOAT</text><text x="346" y="291">DESSINÉ : CLAUDE</text><text x="346" y="313">DATE 13.11.2026</text><text x="476" y="291">REV A</text><text x="476" y="313">FEUILLE 2/8</text></g></svg>`;
+})());
+
+/* 7 ─ RECEIPT ─────────────────────────────────────────── */
+add('TICKET DE CAISSE', "Un reçu thermique : chaque action est une ligne, le total est ce que tu as gagné. Étroit, vertical, imprimable.", 'd7', `
+  <div class="p"><h3>FREE_TV</h3><div class="c">TICKET DE NETTOYAGE<br>BRAVIA KD-55X80J · 192.168.1.42<br>13/11/2026 14:02 · PROFIL BALANCED</div><hr>
+  ${PK.slice(0, 6).map((k) => `<div class="r"><span>${k.n.toUpperCase()}</span><i></i><span>${k.st === 'sel' ? 'OFF' : k.st === 'off' ? 'DEJA OFF' : 'GARDE'}</span></div>`).join('')}<hr>
+  <div class="r"><span>RAM RECUPEREE</span><i></i><span>184 MO</span></div><div class="r"><span>PUBS BLOQUEES</span><i></i><span>3</span></div><div class="r t"><span>SCORE</span><i></i><span>74/100</span></div><hr>
+  <div class="bc"></div><div class="c">ANNULABLE PENDANT 30 JOURS<br>*** MERCI ***</div></div>`);
+
+/* 8 ─ NORTON ──────────────────────────────────────────── */
+add('NORTON COMMANDER', 'Deux panneaux à double filet, barre de menu inversée, touches F1–F10 en bas. Le gestionnaire de fichiers des années 90.', 'd8', `
+  <div class="mn"><span>Left</span><span>Files</span><span>Commands</span><span>Options</span><span>Right</span><span>FREE_TV</span></div>
+  <div class="pn"><div class="pa"><b>[ Packages ]</b>${PK.map((k, i) => `<div class="${i === 1 ? 'cur' : ''}"><span>${k.st === 'sel' ? '*' : k.st === 'lock' ? '#' : ' '}${pad(k.n, 14)}</span><span class="dm">${pad(k.c, 8)}</span><span>${k.st === 'off' ? 'OFF' : k.r}</span></div>`).join('')}
+    <div class="dm"><span>────────────────────────</span></div><div><span>3 selected</span><span>▲ 114 MB</span></div></div>
+  <div class="pa"><b>[ Info ]</b><div><span>Name</span><span>Telemetry</span></div><div><span>Package</span><span>sony.telemetry</span></div><div><span>Risk</span><span>SAFE</span></div><div><span>Boot</span><span>yes</span></div><div class="dm"><span>────────────────</span></div><div><span>RAM</span><span>${bar(62, 10)}</span></div><div><span>Disk</span><span>${bar(41, 10)}</span></div><div><span>Score</span><span>74/100</span></div></div></div>
+  <div class="cmd">C:\\FREE_TV&gt; debloat --apply<span class="bl">█</span></div>
+  <div class="fk"><span><b>1</b>Help</span><span><b>2</b>Menu</span><span><b>3</b>Info</span><span><b>4</b>Edit</span><span><b>5</b>Apply</span><span><b>6</b>Prof</span><span><b>7</b>Find</span><span><b>8</b>Off</span><span><b>9</b>Undo</span><span><b>10</b>Quit</span></div>`);
+
+/* 9 ─ CRT ─────────────────────────────────────────────── */
+add('CRT PHOSPHORE', "Vieux tube : scanlines, halo lumineux, vignette, léger scintillement. Le mode 'ambiance' du terminal.", 'd9', `
+  <div class="big">FREE_TV</div><pre>
+&gt; adb connect 192.168.1.42:5555
+connected to BRAVIA KD-55X80J
+
+&gt; debloat --profile balanced
+${PK.slice(0, 6).map((k) => `${k.st === 'sel' ? '[<u>x</u>]' : k.st === 'off' ? '[■]' : '[ ]'} ${pad(k.p, 22, '.')}${k.st === 'sel' ? ' QUEUED' : k.st === 'off' ? ' DISABLED' : ' kept'}`).join('\n')}
+
+RAM  ${bar(62, 22)} 62%
+DISK ${bar(41, 22)} 41%
+
+&gt; apply 3 changes? [y/N] <span class="bl">█</span></pre>`);
+
+/* 10 ─ SCOPE ──────────────────────────────────────────── */
+add('OSCILLOSCOPE', "Graticule, traces RAM / CPU / disque, curseurs de mesure et touches de menu latérales. Le diagnostic devient l'écran.", 'd10', (() => {
+  const x0 = 10, y0 = 28, w = 400, h = 280;
+  const tr = (f) => Array.from({ length: 101 }, (_, i) => `${x0 + i * 4},${(y0 + h / 2 - f(i)).toFixed(1)}`).join(' ');
+  const g = [];
+  for (let i = 0; i <= 10; i++) g.push(`<line x1="${x0 + i * 40}" y1="${y0}" x2="${x0 + i * 40}" y2="${y0 + h}" stroke="${i === 5 ? '#666' : '#2a2a2a'}" stroke-dasharray="${i === 5 ? '0' : '1 3'}"/>`);
+  for (let j = 0; j <= 8; j++) g.push(`<line x1="${x0}" y1="${y0 + j * 35}" x2="${x0 + w}" y2="${y0 + j * 35}" stroke="${j === 4 ? '#666' : '#2a2a2a'}" stroke-dasharray="${j === 4 ? '0' : '1 3'}"/>`);
+  for (let i = 0; i <= 50; i++) g.push(`<line x1="${x0 + i * 8}" y1="${y0 + h / 2 - 3}" x2="${x0 + i * 8}" y2="${y0 + h / 2 + 3}" stroke="#888"/>`);
+  return `<svg viewBox="0 0 410 340" preserveAspectRatio="none">${g.join('')}<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="#fff"/>
+  <polyline fill="none" stroke="#fff" stroke-width="1.6" points="${tr((i) => 70 + Math.sin(i / 7) * 14 + Math.sin(i * 1.7) * 3)}"/>
+  <polyline fill="none" stroke="#bbb" stroke-width="1" stroke-dasharray="4 2" points="${tr((i) => -20 + (i % 13 < 2 ? 70 : 0) + Math.sin(i * 2.3) * 10)}"/>
+  <polyline fill="none" stroke="#777" stroke-width="1" points="${tr((i) => -85 + i * .12)}"/>
+  <line x1="130" y1="${y0}" x2="130" y2="${y0 + h}" stroke="#fff" stroke-dasharray="6 4"/><line x1="290" y1="${y0}" x2="290" y2="${y0 + h}" stroke="#fff" stroke-dasharray="6 4"/>
+  <text x="134" y="${y0 + 12}">A</text><text x="294" y="${y0 + 12}">B</text>
+  <text x="12" y="16">● RUN</text><text x="70" y="16">TRIG'D</text><text x="130" y="16">RAM 1.00 GB/div</text><text x="290" y="16">T 5.0 s/div</text>
+  <text x="${x0}" y="${y0 + h + 14}">CH1 RAM 62%</text><text x="120" y="${y0 + h + 14}">CH2 CPU 17%</text><text x="230" y="${y0 + h + 14}">CH3 DSK 41%</text><text x="330" y="${y0 + h + 14}">ΔT 8.0 s</text></svg>
+  `;
+})() + `<div class="sk"><div>DEVICE</div><div class="cur">DEBLOAT</div><div>PRIVACY</div><div>PERF</div><div>SECURITY</div><div>APPS</div><small>3 SEL · APPLY<br>▸ F5</small></div>`);
+
+/* 11 ─ MAC 1984 ───────────────────────────────────────── */
+add('BUREAU 1-BIT 1984', "Fenêtres à barre rayée sur bureau tramé, boîte de dialogue, corbeille = Undo. Le premier Mac, version outil de hackeur.", 'd11', `
+  <div class="mb"><span>■</span><span>File</span><span>Edit</span><span>View</span><span>Special</span></div>
+  <div class="w" style="left:16px;top:34px;width:320px"><div class="tb"><b>Debloat</b></div><div class="li">${PK.map((k, i) => `<div class="${i === 1 ? 'cur' : ''}"><span class="cb">${k.st === 'sel' ? '✕' : k.st === 'lock' ? '#' : ''}</span><span style="flex:1">${k.n}</span><span>${k.c}</span></div>`).join('')}</div></div>
+  <div class="w" style="left:230px;top:150px;width:240px"><div class="tb"><b>Attention</b></div><div class="dlg">Disable 3 packages?<br><small>Nothing is uninstalled. You can undo from the Trash.</small><div class="bt"><span>Cancel</span><span class="ok">OK</span></div></div></div>
+  <div class="ic" style="right:20px;top:46px"><svg width="34" height="30" viewBox="0 0 34 30" shape-rendering="crispEdges"><rect x="1" y="4" width="32" height="24" fill="#fff" stroke="#000" stroke-width="2"/><rect x="5" y="8" width="24" height="14" fill="#000"/><rect x="12" y="12" width="4" height="2" fill="#fff"/></svg><br>BRAVIA</div>
+  <div class="ic" style="right:20px;bottom:14px"><svg width="26" height="30" viewBox="0 0 26 30" shape-rendering="crispEdges"><rect x="2" y="3" width="22" height="3" fill="#000"/><rect x="9" y="0" width="8" height="3" fill="#000"/><path d="M4 8h18l-2 20H6z" fill="#fff" stroke="#000" stroke-width="2"/><path d="M10 11v14M13 11v14M16 11v14" stroke="#000"/></svg><br>Undo</div>`);
+
+/* 12 ─ RPG ────────────────────────────────────────────── */
+add('MENU RPG', "Inventaire de jeu de rôle : les paquets sont des objets, la RAM est une barre de vie, la confirmation est un dialogue.", 'd12', `
+  <div class="bx">${['Device', 'Debloat', 'Privacy', 'Perf', 'Security', 'Apps', 'Remote', 'Undo'].map((t, i) => `<div class="${t === 'Debloat' ? 'cur' : 'nc'}"><span>${t}</span></div>`).join('')}</div>
+  <div class="bx"><div class="dim"><span>ITEMS</span><span>RISK</span></div>${PK.map((k, i) => `<div class="${i === 1 ? 'cur' : 'nc'}"><span>${k.st === 'sel' ? '✔ ' : ''}${k.n}</span><span class="${k.st === 'off' ? 'dim' : ''}">${k.st === 'off' ? 'x0' : k.st === 'lock' ? 'KEY' : 'x1'}</span></div>`).join('')}</div>
+  <div class="bx st"><div><span>BRAVIA</span></div><div><span>LV</span><span>74</span></div><div class="dim"><span>RAM</span></div><div>${bar(62, 10)}</div><div class="dim"><span>DISK</span></div><div>${bar(41, 10)}</div><div class="dim"><span>QUEUE</span><span>3</span></div></div>
+  <div class="bx dg"><p>Telemetry phones home every 3 minutes. Disable it?</p><p class="cur">YES <span style="margin-left:18px;color:#8c8c8c">NO</span><span class="bl"> ▼</span></p></div>`);
+
+/* 13 ─ HUD ────────────────────────────────────────────── */
+add('HUD SCI-FI', 'Interface de combat : jauge circulaire à graduations, cibles verrouillées, coins de cadre, micro-télémétrie.', 'd13', `
+  <div class="pn"><h5>SYSTEM INTEGRITY</h5>
+    <svg viewBox="0 0 140 140" width="140" height="140"><g fill="none" stroke="#fff"><circle cx="70" cy="70" r="64" stroke-dasharray="1 3.6" stroke="#555"/><circle cx="70" cy="70" r="54" stroke="#333"/>
+    <circle cx="70" cy="70" r="54" stroke-width="7" pathLength="100" stroke-dasharray="74 26" transform="rotate(-90 70 70)"/><circle cx="70" cy="70" r="42" stroke-dasharray="2 2" stroke="#666"/><path d="M70 2V12M70 128V138M2 70H12M128 70H138" stroke="#fff"/></g>
+    <text x="70" y="78" text-anchor="middle" font-size="30" fill="#fff" style="font-family:'Share Tech Mono',monospace">74</text><text x="70" y="94" text-anchor="middle" font-size="8" fill="#8c8c8c" style="font-family:'Share Tech Mono',monospace">/ 100 SECURE</text></svg></div>
+  <div class="pn"><h5>TARGETS ACQUIRED — 03</h5>${PK.map((k, i) => `<div class="tg ${i === 1 ? 'cur' : ''}" style="${k.st === 'off' ? 'color:#555' : ''}"><span>${k.st === 'sel' ? '⊕ ' : ''}${k.n.toUpperCase()}</span><span>${k.st === 'lock' ? 'LOCKED' : k.st === 'off' ? 'NEUTRALIZED' : k.r.toUpperCase()}</span></div>`).join('')}</div>
+  <div class="pn mic"><h5>TELEMETRY</h5><div><span>RAM</span><b>62%</b></div><div><span>DISK</span><b>41%</b></div><div><span>UP</span><b>3d 4h</b></div><div><span>SDK</span><b>34</b></div><div><span>NET</span><b>OK</b></div>
+    <div class="bars">${[30, 50, 40, 72, 44, 60, 36, 82, 52, 46, 66, 38].map((v) => `<i style="height:${v}%"></i>`).join('')}</div></div>`);
+
+/* 14 ─ SHEET ──────────────────────────────────────────── */
+add('TABLEUR', "Cellules, en-têtes A/B/C, barre de formule, onglets de feuille comme navigation. Debloat = désactiver une ligne.", 'd14', `
+  <div class="rb"><b>FREE_TV.xlsx</b><span>File</span><span>Home</span><span>Insert</span><span>Data</span><span>View</span></div>
+  <div class="fx"><span>B4</span><span>fx</span><span>=DISABLE("com.vendor.promo")</span></div>
+  <table><colgroup><col style="width:26px"><col style="width:36px"><col><col style="width:140px"><col style="width:70px"><col style="width:62px"><col style="width:80px"></colgroup>
+  <tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr>
+  <tr class="hd"><td class="h">1</td><td>✔</td><td>NAME</td><td>PACKAGE</td><td>TYPE</td><td>RISK</td><td>RAM MB</td></tr>
+  ${PK.map((k, i) => `<tr><td class="h">${i + 2}</td><td style="text-align:center">${k.st === 'sel' ? '☑' : k.st === 'off' ? '■' : k.st === 'lock' ? '#' : '☐'}</td><td class="${i === 2 ? 'sc' : ''}" style="${k.st === 'off' ? 'color:#999' : 'font-weight:700'}">${k.n}</td><td style="font-family:monospace;font-size:10px">${k.p}</td><td>${k.c}</td><td>${k.r}</td><td><span class="db" style="width:${k.ram}%"></span></td></tr>`).join('')}
+  <tr><td class="h">9</td><td></td><td><b>TOTAL (3)</b></td><td></td><td></td><td></td><td><b>=SUM(114)</b></td></tr></table>
+  <div class="tabs">${TABS.map((t) => `<span class="${t === 'Debloat' ? 'cur' : ''}">${t}</span>`).join('')}</div>`);
+
+/* 15 ─ PALETTE ────────────────────────────────────────── */
+add('UN SEUL PROMPT', "Pas de menu : une ligne de commande géante, la liste se filtre au fil de la frappe. Tout est une action, tout a un raccourci.", 'd15', `
+  <div class="pl"><div class="in"><span>›</span>disable ad<em>ESC</em></div>
+  <div class="gh">ACTIONS</div>
+  <div class="rw cur"><span>Disable 3 selected packages</span><kbd>⏎</kbd></div>
+  <div class="rw"><span>Apply profile <u>ad</u>-free BALANCED</span><kbd>⌃B</kbd></div>
+  <div class="rw"><span>Enable private DNS (<u>Ad</u>Guard)</span><kbd>⌃D</kbd></div>
+  <div class="gh">PACKAGES</div>
+  <div class="rw"><span><u>Ad</u> Services · com.tcl.<u>ad</u>service</span><kbd>x</kbd></div>
+  <div class="rw"><span>Promo Widget · <u>ad</u>s</span><kbd>x</kbd></div>
+  <div class="ft"><span>↑↓ choisir</span><span>⏎ lancer</span><span>⇥ cocher</span><span>⌃Z annuler</span></div></div>`);
+
+/* 16 ─ KANBAN ─────────────────────────────────────────── */
+add('TABLEAU KANBAN', "Debloat comme un flux : ACTIF → FILE → DÉSACTIVÉ. On glisse les cartes, on applique la file d'un coup.", 'd16', `
+  <div class="hd"><b>DEBLOAT BOARD</b><span>Bravia · profil BALANCED</span><em>APPLY QUEUE (3)</em></div>
+  <div class="cols">
+   <div class="col"><h6>ACTIVE<i>3</i></h6><div class="cd">Demo Mode<small>com.tcl.demomode · bloat</small></div><div class="cd">Partner Hub<small>com.mitv.partnerhub · medium</small></div><div class="cd" style="border-style:dotted">[#] Stock Home<small>protégé</small></div></div>
+   <div class="col"><h6>QUEUE<i>3</i></h6><div class="cd">Ad Services<small>ads · safe</small></div><div class="cd mv">Telemetry<small>tracker · safe</small></div><div class="drop">DROP HERE</div></div>
+   <div class="col"><h6>DISABLED<i>1</i></h6><div class="cd ds">Game Store<small>réactivable en 1 clic</small></div></div></div>`);
+
+/* 17 ─ BAUHAUS ────────────────────────────────────────── */
+add('AFFICHE BAUHAUS', 'Formes pleines, diagonales, typo condensée : le score est un disque, la liste un sous-titre. Une affiche, pas un formulaire.', 'd17', `
+  <div class="vt">FREE_TV — ANDROID TV TOOLKIT — 13.11.2026</div>
+  <div class="ci">74</div><div class="sq"></div><div class="tr"></div><div class="bar"></div>
+  <div class="hl">DEBLOAT<br>3 → OFF</div>
+  <div class="ls">${PK.slice(0, 5).map((k) => `<div class="${k.st === 'sel' ? 's' : ''}"><span>${k.n}</span><span>${k.st === 'sel' ? 'OFF' : k.st === 'lock' ? '#' : '—'}</span></div>`).join('')}</div>`);
+
+/* 18 ─ DOSSIER ────────────────────────────────────────── */
+add('DOSSIER CLASSIFIÉ', "Papier machine à écrire, rédactions noires, tampon. Un paquet désactivé est caviardé ; survole pour lever le secret.", 'd18', `
+  <div class="pp"><div class="hdr"><h4>TOP SECRET</h4><small>DOSSIER N° 192.168.1.42<br>SUJET : BRAVIA KD-55X80J<br>CLASSIFICATION : DEBLOAT</small></div>
+  <div class="ln"><b>N°</b><b>SUJET</b><b>TYPE</b><b>STATUT</b></div>
+  ${PK.map((k, i) => `<div class="ln"><span>0${i + 1}</span><span>${k.st === 'sel' || k.st === 'off' ? `<span class="rd">${esc(k.n)} (${esc(k.p)})</span>` : esc(k.n)}</span><span>${k.c}</span><span>${k.st === 'sel' ? 'À NEUTRALISER' : k.st === 'off' ? 'NEUTRALISÉ' : k.st === 'lock' ? 'INTOUCHABLE' : 'SURVEILLÉ'}</span></div>`).join('')}
+  <div class="stp">NEUTRALISÉ<small>13.11.2026 · 3 PAQUETS</small></div></div>`);
+
+/* 19 ─ SPLIT-FLAP ─────────────────────────────────────── */
+add('TABLEAU DES DÉPARTS', "Panneau de gare à palettes : chaque statut est une rangée de tuiles qui se retournent. Rétro, lisible de loin, parfait pour la TV.", 'd19', (() => {
+  const tiles = (s, n) => [...pad(s.toUpperCase(), n)].map((c) => `<span class="t">${esc(c)}</span>`).join('');
+  const rows = PK.map((k) => {
+    const stt = k.st === 'sel' ? 'BOARDING' : k.st === 'off' ? 'DISABLED' : k.st === 'lock' ? 'LOCKED' : 'ACTIVE';
+    return `<div class="rw ${k.st === 'sel' ? 'iv' : ''} ${k.st === 'off' || k.st === 'lock' ? 'dm' : ''}"><div class="g">${tiles(k.n, 13)}</div><div class="g">${tiles(k.c, 7)}</div><div class="g">${tiles(k.r, 6)}</div><div class="g fl">${tiles(stt, 8)}</div></div>`;
+  }).join('');
+  return `<div class="hd"><span>PACKAGE DEPARTURES</span><span>14:02</span></div>
+  <div class="rw hc"><div class="g">${tiles('PACKAGE', 13)}</div><div class="g">${tiles('TYPE', 7)}</div><div class="g">${tiles('RISK', 6)}</div><div class="g">${tiles('STATUS', 8)}</div></div>${rows}
+  <div class="ft"><span>BRAVIA KD-55X80J</span><span>3 BOARDING · 1 DISABLED</span><span>GATE 192.168.1.42</span></div>`;
+})());
+
+/* 20 ─ RADAR ──────────────────────────────────────────── */
+add('RADAR', "Les paquets sont des échos : cœur protégé au centre, plus c'est risqué plus c'est loin. Balayage en continu, on cible et on neutralise.", 'd20', (() => {
+  const cx = 170, cy = 170;
+  const bl = [[PK[6], 30, 200], [PK[3], 82, 190], [PK[0], 92, 40], [PK[1], 98, 110], [PK[2], 90, 290], [PK[4], 128, 335], [PK[5], 134, 70]];
+  const pos = (r, a) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+  const dots = bl.map(([k, r, a]) => {
+    const [x, y] = pos(r, a);
+    const sh = k.st === 'sel' ? `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#fff"/><path d="M${x - 9} ${y - 5}v-4h4M${x + 9} ${y - 5}v-4h-4M${x - 9} ${y + 5}v4h4M${x + 9} ${y + 5}v4h-4" stroke="#fff" fill="none"/>`
+      : k.st === 'off' ? `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="none" stroke="#666"/>`
+      : k.st === 'lock' ? `<path d="M${x - 5} ${y}l5-5l5 5l-5 5z" fill="none" stroke="#fff" stroke-width="2"/>` : `<circle cx="${x}" cy="${y}" r="3.5" fill="none" stroke="#fff"/>`;
+    return sh + `<text x="${x + 11}" y="${y + 3}" ${k.st === 'off' ? 'style="fill:#666"' : ''}>${k.n.toUpperCase()}</text>`;
+  }).join('');
+  return `<div class="rd"><svg viewBox="0 0 340 340"><g fill="none" stroke="#444"><circle cx="${cx}" cy="${cy}" r="50"/><circle cx="${cx}" cy="${cy}" r="100"/><circle cx="${cx}" cy="${cy}" r="150" stroke="#fff"/><path d="M${cx} 20V320M20 ${cy}H320"/></g>
+  <g stroke="#fff"><path d="M170 14v6M170 320v6M14 170h6M320 170h6"/></g>
+  <text x="${cx + 4}" y="${cy - 52}" style="fill:#8c8c8c">CORE</text><text x="${cx + 4}" y="${cy - 102}" style="fill:#8c8c8c">SAFE</text><text x="${cx + 4}" y="${cy - 152}" style="fill:#8c8c8c">SUSPECT</text>${dots}</svg><div class="sw"></div></div>
+  <div class="pn"><h5>CONTACTS</h5><div><span>Locked</span><span>1</span></div><div><span>Targeted</span><span>3</span></div><div><span>Hostile</span><span>0</span></div><div><span>Neutralized</span><span>1</span></div>
+  <h5 style="margin-top:6px">LEGEND</h5><div class="lg">■ ciblé &nbsp;○ actif<br>◇ verrouillé &nbsp;□ désactivé</div><button>ENGAGE (3)</button></div>`;
+})());
+
+/* ── assemblage ── */
+const wrap = document.getElementById('wrap');
+wrap.innerHTML = D.map((d, i) => `<section class="card" data-n="${i + 1}"><div class="scr ${d.cls}">${d.html}</div>
+  <div class="meta"><b>${String(i + 1).padStart(2, '0')} · ${d.name}</b><span>${d.concept}</span><button>PICK</button></div></section>`).join('');
+const picked = new Set();
+wrap.addEventListener('click', (e) => {
+  const b = e.target.closest('.meta button'); if (!b) return;
+  const c = b.closest('.card'), n = Number(c.dataset.n);
+  picked.has(n) ? picked.delete(n) : picked.add(n);
+  c.classList.toggle('picked', picked.has(n));
+  const s = document.getElementById('short');
+  s.textContent = 'SHORTLIST : ' + ([...picked].sort((a, b) => a - b).map((x) => '#' + x).join(' ') || '—');
+  s.classList.toggle('has', picked.size > 0);
+});
+</script>
+</body>
+</html>
