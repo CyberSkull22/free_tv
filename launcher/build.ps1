@@ -30,8 +30,10 @@ $sources = (Get-ChildItem (Join-Path $here 'src') -Recurse -Filter *.java).FullN
 Invoke-Tool 'javac' (@('-source', '8', '-target', '8', '-Xlint:-options', '-encoding', 'UTF-8', '-bootclasspath', $jar, '-d', (Join-Path $build 'classes')) + $sources)
 
 Write-Host '[2/5] d8'
-$classes = (Get-ChildItem (Join-Path $build 'classes') -Recurse -Filter *.class).FullName
-Invoke-Tool (Join-Path $bt.FullName 'd8.bat') (@('--release', '--lib', $jar, '--min-api', '21', '--output', $build) + $classes)
+# Un seul .jar plutôt que la liste des .class : d8.bat passe par cmd.exe, limité à 8191 caractères.
+$classesJar = Join-Path $build 'classes.jar'
+Invoke-Tool 'jar' @('cf', $classesJar, '-C', (Join-Path $build 'classes'), '.')
+Invoke-Tool (Join-Path $bt.FullName 'd8.bat') @('--release', '--lib', $jar, '--min-api', '21', '--output', $build, $classesJar)
 
 Write-Host '[3/5] aapt2'
 # Version : lue dans Version.java (seule source), affichée dans INFOS SYSTEME et vérifiée lors des mises à jour.
@@ -67,7 +69,7 @@ if (-not (Test-Path $ks)) {
 }
 $out = Join-Path $build 'freetv-launcher.apk'
 Invoke-Tool (Join-Path $bt.FullName 'apksigner.bat') @('sign', '--ks', $ks, '--ks-key-alias', 'freetv',
-    '--ks-pass', "file:$passFile", '--key-pass', "file:$passFile", '--out', $out, $aligned)
+    '--ks-pass', "file:$passFile", '--out', $out, $aligned)  # sans --key-pass : même mot de passe (relire le fichier = fin de fichier)
 Invoke-Tool (Join-Path $bt.FullName 'apksigner.bat') @('verify', $out)
 
 $kb = [math]::Round((Get-Item $out).Length / 1KB)
