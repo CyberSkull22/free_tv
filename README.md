@@ -1,5 +1,7 @@
 # FREE_TV
 
+[![tests](https://github.com/CyberSkull22/free_tv/actions/workflows/test.yml/badge.svg)](https://github.com/CyberSkull22/free_tv/actions/workflows/test.yml)
+
 Toolkit pour reprendre la main sur une Android TV / Google TV : moins de pubs et de traceurs,
 une TV plus rapide, un audit de sécurité, et un accès direct à toutes tes applis Android.
 Tout passe par ADB en Wi-Fi : pas de root, pas de câble, rien de désinstallé, tout est annulable.
@@ -181,3 +183,12 @@ npm test
 ```
 
 Les tests tournent contre un faux ADB (`test/mock-adb.js`) : aucune TV requise.
+
+## Avertissement
+
+FREE_TV modifie ta TV via ADB. Tout est conçu pour être annulable, mais tu l'utilises à tes
+risques : fais une sauvegarde (`freetv backup`) avant de toucher à quoi que ce soit.
+
+## Licence
+
+[MIT](LICENSE)

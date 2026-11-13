@@ -1,6 +1,28 @@
+# Outils téléchargés par setup.ps1
 vendor/
+
+# Données propres à ta TV (sauvegardes, rapports, état local)
 backups/
+.freetv-state.json
+
+# Build du launcher Android et clé de signature (ne jamais publier)
 launcher/build/
 launcher/keystore/
-.freetv-state.json
+*.apk
+*.jks
+*.keystore
+
+# Node
 node_modules/
+npm-debug.log*
+
+# Claude Code : réglages personnels
+.claude/settings.local.json
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
