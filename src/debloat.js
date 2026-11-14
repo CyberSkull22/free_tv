@@ -2,7 +2,7 @@
 // Debloat réversible avec garde-fous anti-brick (inspirés de cleanyourtv/tools/disable.sh).
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROOT, sh, checkPkg, PKG_RE } = require('./adb');
+const { ROOT, sh, shBatch, checkPkg, PKG_RE } = require('./adb');
 const device = require('./device');
 const journal = require('./journal');
 const snapshot = require('./snapshot');
@@ -191,33 +191,48 @@ async function apply(serial, list, opts = {}) {
   // Suivi facultatif (barre de progression de la CLI) : une erreur d'affichage ne doit rien casser.
   const tick = (ev) => { if (typeof opts.onProgress === 'function') { try { opts.onProgress(ev); } catch { /* affichage seulement */ } } };
   const total = wanted.length;
-  let saved = false;
-  // Nombre de launchers restants, mis à jour au fil de l'eau pour ne jamais tous les couper.
+  // Une case par paquet, remplie dans l'ordre de la liste. Les commandes partent par lots
+  // (shBatch) : un aller-retour pour lire les permissions, un pour désactiver.
+  const slots = new Array(total);
+  const push = (index, r) => { slots[index] = r; tick({ phase: 'result', index, total, ...r }); };
+
+  // 1. Garde-fous qui ne demandent rien à la TV. Les launchers sont décomptés dès qu'ils sont
+  //    retenus (avant même la désactivation) : en cas de doute, on en garde un de trop, jamais zéro.
   let launchersLeft = g.launchers.slice();
+  const candidates = [];
   for (const [index, pkg] of wanted.entries()) {
-    const push = (r) => { results.push(r); tick({ phase: 'result', index, total, ...r }); };
     tick({ phase: 'start', index, total, pkg });
-    if (!pkgs.all.has(pkg)) { push({ pkg, status: 'absent', detail: 'non installé' }); continue; }
-    if (pkgs.disabled.has(pkg)) { push({ pkg, status: 'already', detail: 'déjà désactivé' }); continue; }
+    if (!pkgs.all.has(pkg)) { push(index, { pkg, status: 'absent', detail: 'non installé' }); continue; }
+    if (pkgs.disabled.has(pkg)) { push(index, { pkg, status: 'already', detail: 'déjà désactivé' }); continue; }
     const reason = protectReason(pkg, { ...g, launchers: launchersLeft });
-    if (reason) { push({ pkg, status: 'protected', detail: reason }); continue; }
-    if (soft.has(pkg) && !confirmed.has(pkg)) { push({ pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
-    const dump = await sh(serial, `dumpsys package ${checkPkg(pkg)}`);
-    if (drivesTvInput(dump)) {
-      push({ pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
-      continue;
-    }
-    // Sauvegarde de l'état d'origine AVANT la première désactivation (échec = on s'arrête).
-    if (!saved && !opts.noSnapshot) { await snapshot.ensureOriginal(serial); saved = true; }
-    const out = await sh(serial, `pm disable-user --user 0 ${pkg}`);
-    if (/new state: disabled/.test(out)) {
-      done.push(pkg);
-      launchersLeft = launchersLeft.filter((p) => p !== pkg);
-      push({ pkg, status: 'disabled', detail: '' });
-    } else {
-      push({ pkg, status: 'failed', detail: out.split('\n')[0].slice(0, 200) });
-    }
+    if (reason) { push(index, { pkg, status: 'protected', detail: reason }); continue; }
+    if (soft.has(pkg) && !confirmed.has(pkg)) { push(index, { pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
+    launchersLeft = launchersLeft.filter((p) => p !== pkg);
+    candidates.push({ index, pkg });
   }
+
+  // 2. Paquets qui pilotent les entrées HDMI / tuner : lus en un lot.
+  const dumps = await shBatch(serial, candidates.map((c) => `dumpsys package ${checkPkg(c.pkg)}`));
+  const go = [];
+  candidates.forEach((c, i) => {
+    if (drivesTvInput(dumps[i])) push(c.index, { pkg: c.pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
+    else go.push(c);
+  });
+
+  // 3. Sauvegarde de l'état d'origine AVANT la première désactivation (échec = on s'arrête), puis un lot.
+  if (go.length) {
+    if (!opts.noSnapshot) await snapshot.ensureOriginal(serial);
+    const outs = await shBatch(serial, go.map((c) => `pm disable-user --user 0 ${c.pkg}`));
+    go.forEach((c, i) => {
+      if (/new state: disabled/.test(outs[i])) {
+        done.push(c.pkg);
+        push(c.index, { pkg: c.pkg, status: 'disabled', detail: '' });
+      } else {
+        push(c.index, { pkg: c.pkg, status: 'failed', detail: (outs[i] || 'pas de réponse').split('\n')[0].slice(0, 200) });
+      }
+    });
+  }
+  results.push(...slots.filter(Boolean));
   // Vérification finale : la touche Home doit toujours mener quelque part. Sinon on annule.
   let rolledBack = [];
   if (done.length) {
@@ -245,11 +260,9 @@ async function apply(serial, list, opts = {}) {
 }
 
 async function enable(serial, list) {
-  const results = [];
-  for (const pkg of [...new Set(list)]) {
-    const out = await sh(serial, `pm enable --user 0 ${checkPkg(pkg)}`);
-    results.push({ pkg, status: /new state: enabled/.test(out) ? 'enabled' : 'failed', detail: out.split('\n')[0].slice(0, 200) });
-  }
+  const pkgs = [...new Set(list)];
+  const outs = await shBatch(serial, pkgs.map((pkg) => `pm enable --user 0 ${checkPkg(pkg)}`));
+  const results = pkgs.map((pkg, i) => ({ pkg, status: /new state: enabled/.test(outs[i]) ? 'enabled' : 'failed', detail: outs[i].split('\n')[0].slice(0, 200) }));
   return { results };
 }
 

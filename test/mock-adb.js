@@ -33,7 +33,7 @@ const save = (s, before) => {
   fs.writeFileSync(tmp, next);
   for (let i = 0; i < 20; i++) { try { fs.renameSync(tmp, file()); return; } catch { /* lecteur concurrent : on retente */ } }
 };
-const READ_ONLY = /^(getprop|cat |df |top |getenforce|pm list|settings get|cmd package (query|resolve)|dumpsys|appops|ping )/;
+const READ_ONLY = /^(echo |getprop|cat |df |top |getenforce|pm list|settings get|cmd package (query|resolve)|dumpsys|appops|ping )/;
 
 const PROPS = {
   'ro.product.brand': 'Xiaomi', 'ro.product.manufacturer': 'Xiaomi', 'ro.product.model': 'MiTV-MOOQ1', 'ro.product.device': 'tarzan',
@@ -55,6 +55,7 @@ function one(s, cmd) {
   let m;
   // Numéro de série matériel : absent par défaut (comme certaines box), fixé par FREETV_MOCK_SERIALNO.
   const props = { ...PROPS, ...(process.env.FREETV_MOCK_SERIALNO ? { 'ro.serialno': process.env.FREETV_MOCK_SERIALNO } : {}) };
+  if ((m = cmd.match(/^echo (\S+)$/))) return m[1];
   if (cmd === 'getprop') return Object.entries(props).map(([k, v]) => `[${k}]: [${v}]`).join('\n');
   if ((m = cmd.match(/^getprop ([\w.]+)$/))) return props[m[1]] || '';
   if (cmd === 'cat /proc/meminfo') return 'MemTotal:        1433600 kB\nMemFree:           61200 kB\nMemAvailable:     180400 kB';
@@ -119,7 +120,7 @@ function run(args) {
     out = `Successfully paired to ${args[1]}`;
   } else if (args[0] === '-s' && args[2] === 'shell') {
     if (!args[3].split(';').every((c) => READ_ONLY.test(c.trim()))) s.calls.push(args[3]);
-    out = args[3].split(';').map((c) => one(s, c.trim())).join('\n');
+    out = args[3].split(';').map((c) => one(s, c.trim().replace(/ 2>&1$/, ''))).join('\n');
   } else if (args[0] === '-s' && args[2] === 'install') {
     if (!s.third.includes('dev.freetv.launcher')) s.third.push('dev.freetv.launcher');
     out = 'Performing Streamed Install\nSuccess';

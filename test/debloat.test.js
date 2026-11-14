@@ -1,6 +1,6 @@
 'use strict';
 // Debloat : scan, listes communautaires, garde-fous, restauration.
-const { test, assert, fs, os, path, tmp, parseList, build, device, debloat, apps, journal, streaming, S, mock } = require('./helpers');
+const { test, assert, fs, os, path, tmp, parseList, build, adb, device, debloat, apps, journal, streaming, S, mock, reset } = require('./helpers');
 
 test('scan : ne propose que les paquets installés et de la bonne marque', async () => {
   const s = await debloat.scan(S);
@@ -115,4 +115,19 @@ test('packages.json : format valide', () => {
     assert.ok(br === '*' || (Array.isArray(br) && br.length && br.every((b) => brands.includes(b))), `marques invalides : ${where}`);
     assert.equal(typeof note, 'string', `note : chaîne attendue (éventuellement vide) : ${where}`);
   }
+});
+
+test('shBatch : une sortie par commande, dans l\'ordre, même découpé en plusieurs lots', async () => {
+  const cmds = ['getprop ro.product.brand', 'pm disable-user --user 0 com.xiaomi.statistic', 'getprop ro.build.version.sdk', 'pm enable --user 0 com.xiaomi.statistic', 'getenforce'];
+  for (const chunk of [1, 2, 25]) {
+    reset();
+    const outs = await adb.shBatch(S, cmds, { chunk });
+    assert.equal(outs.length, cmds.length);
+    assert.equal(outs[0], 'Xiaomi');
+    assert.match(outs[1], /new state: disabled/);
+    assert.equal(outs[2], '29');
+    assert.match(outs[3], /new state: enabled/);
+    assert.equal(outs[4], 'Enforcing');
+  }
+  assert.deepEqual(await adb.shBatch(S, []), []);
 });

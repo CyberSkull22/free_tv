@@ -10,7 +10,7 @@
 // Un fichier de sauvegarde est une donnée non fiable : tout est revalidé avant d'être envoyé à la TV.
 const fs = require('node:fs');
 const path = require('node:path');
-const { sh, q, checkPkg, PKG_RE } = require('./adb');
+const { sh, shBatch, q, checkPkg, PKG_RE } = require('./adb');
 const device = require('./device');
 const journal = require('./journal');
 const tweaks = require('./tweaks');
@@ -266,17 +266,19 @@ async function restore(serial, snap, { dryRun = false, force = false } = {}) {
   await ensureOriginal(serial); // sauvegarde complète d'origine avant tout changement
   const debloat = require('./debloat');
   const log = [];
-  for (const p of before.toEnable) {
-    const out = await sh(serial, `pm enable --user 0 ${checkPkg(p)}`);
-    log.push({ what: p, ok: /new state: enabled/.test(out), detail: 'réactivé' });
-  }
+  // Réactivations et réglages en un seul lot d'allers-retours adb.
+  const cmds = [
+    ...before.toEnable.map((p) => `pm enable --user 0 ${checkPkg(p)}`),
+    ...before.settings.map((s) => (s.want === null ? `settings delete ${s.ns} ${s.key}` : `settings put ${s.ns} ${s.key} ${q(s.want)}`)),
+  ];
+  const outs = await shBatch(serial, cmds);
+  before.toEnable.forEach((p, i) => log.push({ what: p, ok: /new state: enabled/.test(outs[i]), detail: 'réactivé' }));
   const undo = [];
-  for (const s of before.settings) {
-    const cmd = s.want === null ? `settings delete ${s.ns} ${s.key}` : `settings put ${s.ns} ${s.key} ${q(s.want)}`;
-    const out = await sh(serial, cmd);
+  before.settings.forEach((s, i) => {
+    const out = outs[before.toEnable.length + i];
     undo.push({ ns: s.ns, key: s.key, before: s.have, after: s.want });
     log.push({ what: `${s.ns}/${s.key}`, ok: !/exception|error/i.test(out), detail: `-> ${s.want === null ? '(absent)' : s.want}` });
-  }
+  });
   if (undo.length) journal.write(serial, 'sync', { settings: undo });
   if (before.home.changed && before.home.want) {
     const pkg = before.home.want.split('/')[0];

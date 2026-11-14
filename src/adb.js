@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
+const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const PKG_RE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
@@ -88,6 +89,24 @@ async function sh(serial, cmd, opts) {
   return (r.out + (r.code !== 0 && !r.out ? r.err : '')).trim();
 }
 
+/**
+ * Plusieurs commandes (déjà validées) en un seul aller-retour adb, par paquets de `chunk`.
+ * Renvoie la sortie de chacune, dans l'ordre. En Wi-Fi, chaque appel adb coûte 100 à 300 ms :
+ * 17 paquets à désactiver passaient par 34 appels, contre 1 ou 2 maintenant.
+ * Les sorties sont séparées par une marque aléatoire, impossible à produire par une commande.
+ */
+async function shBatch(serial, cmds, { chunk = 25, timeout } = {}) {
+  const outs = [];
+  for (let i = 0; i < cmds.length; i += chunk) {
+    const part = cmds.slice(i, i + chunk);
+    const mark = `__FREETV_${crypto.randomBytes(8).toString('hex')}__`;
+    const r = await shell(serial, part.map((c) => `${c} 2>&1; echo ${mark}`).join('; '), { timeout: timeout || 20000 + 3000 * part.length });
+    const pieces = r.out.split(`${mark}\n`);
+    for (let j = 0; j < part.length; j++) outs.push((pieces[j] || '').trim());
+  }
+  return outs;
+}
+
 /** Guillemets simples pour le shell distant. */
 function q(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -167,6 +186,6 @@ async function scanLan(port = 5555, timeoutMs = 450) {
 
 module.exports = {
   ROOT, PKG_RE, HOST_RE, AdbError,
-  findAdb, exec, shell, sh, q, checkPkg, checkSerial,
+  findAdb, exec, shell, sh, shBatch, q, checkPkg, checkSerial,
   devices, connect, pair, disconnect, scanLan,
 };

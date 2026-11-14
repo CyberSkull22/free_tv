@@ -3,7 +3,7 @@
 // ce qui permet de tout annuler (paquets réactivés, réglages remis à leur valeur d'origine).
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROOT, sh, q, checkPkg } = require('./adb');
+const { ROOT, shBatch, q, checkPkg } = require('./adb');
 
 const DIR = process.env.FREETV_BACKUPS || path.join(ROOT, 'backups');
 const FILE_RE = /^[0-9TZ-]+_[a-z]+\.json$/;
@@ -36,18 +36,21 @@ async function restore(serial, file) {
   const full = path.join(DIR, file);
   const e = JSON.parse(fs.readFileSync(full, 'utf8'));
   const log = [];
-  for (const pkg of e.packages || []) {
-    const out = await sh(serial, `pm enable --user 0 ${checkPkg(pkg)}`);
-    log.push({ what: pkg, ok: /new state: enabled/.test(out), detail: out });
-  }
-  for (const s of (e.settings || []).slice().reverse()) {
-    if (!['global', 'secure', 'system'].includes(s.ns) || !SETTING_RE.test(s.key)) continue;
-    const cmd = s.before === null || s.before === 'null'
+  const pkgs = e.packages || [];
+  const settings = (e.settings || []).slice().reverse()
+    .filter((s) => ['global', 'secure', 'system'].includes(s.ns) && SETTING_RE.test(s.key));
+  // Tout part en un lot d'allers-retours adb (dans l'ordre : paquets, puis réglages du plus récent au plus ancien).
+  const outs = await shBatch(serial, [
+    ...pkgs.map((pkg) => `pm enable --user 0 ${checkPkg(pkg)}`),
+    ...settings.map((s) => (s.before === null || s.before === 'null'
       ? `settings delete ${s.ns} ${s.key}`
-      : `settings put ${s.ns} ${s.key} ${q(s.before)}`;
-    const out = await sh(serial, cmd);
+      : `settings put ${s.ns} ${s.key} ${q(s.before)}`)),
+  ]);
+  pkgs.forEach((pkg, i) => log.push({ what: pkg, ok: /new state: enabled/.test(outs[i]), detail: outs[i] }));
+  settings.forEach((s, i) => {
+    const out = outs[pkgs.length + i];
     log.push({ what: `${s.ns}/${s.key}`, ok: !/exception|error/i.test(out), detail: out || `→ ${s.before}` });
-  }
+  });
   e.restoredAt = new Date().toISOString();
   fs.writeFileSync(full, JSON.stringify(e, null, 2));
   return log;
