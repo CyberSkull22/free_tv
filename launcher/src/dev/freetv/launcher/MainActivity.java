@@ -8,13 +8,8 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,16 +30,13 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,23 +60,10 @@ public class MainActivity extends Activity {
     private static final int REQ_VOICE = 41;
     private static final long NEW_DAYS = 7L * 24 * 3600 * 1000;
 
-    private static final class App {
-        String pkg;
-        String cls;
-        String label;
-        Drawable art;
-        boolean tv;
-        boolean banner;
-        long installed;
-        long updated;
-        int category = -1;
-        String version = "";
-        String desc = "";
-    }
-
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Cfg cfg;
     private Ui ui;
+    private Tiles tiles;
     private BroadcastReceiver pkgReceiver;
     private BroadcastReceiver screenReceiver;
     private int builtRev = -1;
@@ -477,6 +456,7 @@ public class MainActivity extends Activity {
         long t0 = SystemClock.uptimeMillis();
         builtRev = cfg.rev();
         ui = new Ui(this, cfg);
+        tiles = new Tiles(this, ui, cfg);
         home = null;
         if (cfg.design() >= 0) {
             buildDesignUi(t0);
@@ -711,7 +691,7 @@ public class MainActivity extends Activity {
         }
         new Thread(new Runnable() {
             @Override public void run() {
-                final List<App> apps = query();
+                final List<App> apps = AppList.query(MainActivity.this);
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         all = apps;
@@ -720,98 +700,6 @@ public class MainActivity extends Activity {
                 });
             }
         }, "freetv-load").start();
-    }
-
-    @SuppressWarnings("deprecation")
-    private List<App> query() {
-        PackageManager pm = getPackageManager();
-        Map<String, App> map = new LinkedHashMap<String, App>();
-        collect(pm, Intent.CATEGORY_LEANBACK_LAUNCHER, true, map);
-        collect(pm, Intent.CATEGORY_LAUNCHER, false, map);
-        for (App a : map.values()) {
-            try {
-                PackageInfo pi = pm.getPackageInfo(a.pkg, 0);
-                a.installed = pi.firstInstallTime;
-                a.updated = pi.lastUpdateTime;
-                a.version = pi.versionName == null ? "" : pi.versionName;
-                ApplicationInfo ai = pi.applicationInfo;
-                if (Build.VERSION.SDK_INT >= 26) {
-                    a.category = ai.category;
-                }
-                CharSequence d = ai.loadDescription(pm);
-                a.desc = d == null ? "" : d.toString().replace('\n', ' ');
-            } catch (Exception ignored) {
-                // paquet disparu entre-temps
-            }
-        }
-        return new ArrayList<App>(map.values());
-    }
-
-    private void collect(PackageManager pm, String category, boolean tv, Map<String, App> out) {
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(category);
-        List<ResolveInfo> found;
-        try {
-            found = pm.queryIntentActivities(i, 0);
-        } catch (RuntimeException e) {
-            return;
-        }
-        for (ResolveInfo r : found) {
-            if (r.activityInfo == null) {
-                continue;
-            }
-            String pkg = r.activityInfo.packageName;
-            if (pkg.equals(getPackageName()) || out.containsKey(pkg)) {
-                continue;
-            }
-            App a = new App();
-            a.pkg = pkg;
-            a.cls = r.activityInfo.name;
-            a.tv = tv;
-            CharSequence label = r.loadLabel(pm);
-            a.label = label == null ? pkg : label.toString();
-            try {
-                Drawable banner = tv ? r.activityInfo.loadBanner(pm) : null;
-                if (banner == null && tv) {
-                    banner = r.activityInfo.applicationInfo.loadBanner(pm);
-                }
-                a.banner = banner != null;
-                a.art = banner != null ? banner : r.loadIcon(pm);
-            } catch (RuntimeException e) {
-                a.art = null;
-            }
-            out.put(pkg, a);
-        }
-    }
-
-    private Comparator<App> comparator() {
-        final int sort = cfg.get(Cfg.SORT);
-        final Map<String, Integer> pos = new HashMap<String, Integer>();
-        if (sort == 4) {
-            List<String> order = cfg.order();
-            for (int i = 0; i < order.size(); i++) {
-                pos.put(order.get(i), i);
-            }
-        }
-        return new Comparator<App>() {
-            @Override public int compare(App a, App b) {
-                int r = 0;
-                if (sort == 1) {
-                    r = Long.compare(b.installed, a.installed);
-                } else if (sort == 2) {
-                    r = Long.compare(b.updated, a.updated);
-                } else if (sort == 4) {
-                    Integer pa = pos.get(a.pkg);
-                    Integer pb = pos.get(b.pkg);
-                    r = Integer.compare(pa == null ? Integer.MAX_VALUE : pa, pb == null ? Integer.MAX_VALUE : pb);
-                }
-                return r != 0 ? r : a.label.compareToIgnoreCase(b.label);
-            }
-        };
-    }
-
-    private static String norm(String s) {
-        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        return n.toLowerCase(Locale.ROOT);
     }
 
     // ------------------------------------------------------------------ favoris, masquage, verrouillage
@@ -851,7 +739,7 @@ public class MainActivity extends Activity {
         if (!fav && cfg.get(Cfg.SORT) != 4) {
             // on fige l'ordre actuel dans l'ordre personnalisé, puis on passe en tri PERSONNALISE
             List<App> sorted = new ArrayList<App>(all);
-            Collections.sort(sorted, comparator());
+            Collections.sort(sorted, AppList.comparator(cfg));
             List<String> order = new ArrayList<String>();
             for (App x : sorted) {
                 order.add(x.pkg);
@@ -953,8 +841,8 @@ public class MainActivity extends Activity {
                 visible.add(a);
             }
         }
-        Collections.sort(visible, comparator());
-        Collections.sort(masked, comparator());
+        Collections.sort(visible, AppList.comparator(cfg));
+        Collections.sort(masked, AppList.comparator(cfg));
         appCount = visible.size();
         Map<String, App> byPkg = new HashMap<String, App>();
         for (App a : visible) {
@@ -969,14 +857,14 @@ public class MainActivity extends Activity {
 
         // ---- recherche : uniquement les résultats
         if (!query.isEmpty()) {
-            String q = norm(query);
+            String q = AppList.norm(query);
             List<App> res = new ArrayList<App>();
             List<App> pool = new ArrayList<App>(visible);
             if (showHidden) {
                 pool.addAll(masked);
             }
             for (App a : pool) {
-                if (norm(a.label).contains(q) || a.pkg.toLowerCase(Locale.ROOT).contains(q)) {
+                if (AppList.norm(a.label).contains(q) || a.pkg.toLowerCase(Locale.ROOT).contains(q)) {
                     res.add(a);
                 }
             }
@@ -1356,112 +1244,21 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Favori en grand : cadre épais, ombre dure décalée, icône en haut, nom en bas. */
+    /** Favori en grand (voir Tiles.big). */
     private View bigTile(final App a, int width, boolean locked) {
-        final LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setFocusable(true);
-        box.setFocusableInTouchMode(false);
-        box.setClickable(true);
-        box.setTag(a.pkg);
-        box.setPadding(ui.dp(12), ui.dp(8), ui.dp(17), ui.dp(13));
-        box.setBackground(shadowFrame(false));
-
-        final ImageView img;
-        TextView glyph = null;
-        if (a.art != null) {
-            img = new ImageView(this);
-            img.setImageDrawable(a.art);
-            img.setScaleType(ImageView.ScaleType.FIT_START);
-            img.setColorFilter(Ui.mono(ui.light));
-            box.addView(img, new LinearLayout.LayoutParams(a.banner ? ui.dp(96) : ui.dp(34), ui.dp(34)));
-        } else {
-            img = null;
-            glyph = ui.text("[?]", 24, ui.fg, true);
-            box.addView(glyph, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.dp(34)));
-        }
-        View spacer = new View(this);
-        box.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
         String l = (a.pkg.equals(movePkg) ? "<> " : "") + (locked ? "[P] " : "") + a.label;
-        final TextView name = ui.text(l.toUpperCase(Locale.ROOT), 15, ui.fg, true);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final TextView glyphRef = glyph;
-        box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean has) {
-                box.setBackground(shadowFrame(has));
-                name.setTextColor(has ? ui.bg : ui.fg);
-                if (glyphRef != null) {
-                    glyphRef.setTextColor(has ? ui.bg : ui.fg);
-                }
-                if (img != null) {
-                    img.setColorFilter(Ui.mono(has != ui.light));
-                }
-                pop(box, has);
+        return tiles.big(a, l, width, new Tiles.Focus() {
+            @Override public void changed(View t, boolean has) {
                 focused(a, has);
             }
         });
-
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = width;
-        lp.height = Math.round(ui.dp(86) * cfg.tileScale());
-        lp.setMargins(ui.dp(4), ui.dp(4), ui.dp(10), ui.dp(8));
-        box.setLayoutParams(lp);
-        return box;
     }
 
-    /** Tuile des listes : cadre fin, icône centrée, nom dessous. */
+    /** Tuile des listes (voir Tiles.small) ; l'appli est retrouvée par le tag (nom du paquet). */
     private View tile(String label, Drawable art, boolean banner, String glyph) {
-        final LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setFocusable(true);
-        box.setFocusableInTouchMode(false);
-        box.setClickable(true);
-        box.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(6));
-        final int fill = Ui.alpha(ui.bg, cfg.tileAlpha());
-        box.setBackground(ui.stroked(fill, ui.dim, 2));
-        box.setContentDescription(label);
-        float s = cfg.tileScale();
-
-        final ImageView img;
-        TextView g = null;
-        int ih = Math.round(ui.dp(56) * s);
-        if (art != null) {
-            img = new ImageView(this);
-            img.setImageDrawable(art);
-            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            img.setColorFilter(Ui.mono(ui.light));
-            box.addView(img, new LinearLayout.LayoutParams(banner ? Math.round(ui.dp(132) * s) : ih, ih));
-        } else {
-            img = null;
-            g = ui.text(glyph == null ? "[?]" : glyph, 26, ui.fg, true);
-            g.setGravity(Gravity.CENTER);
-            box.addView(g, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ih));
-        }
-
-        final TextView name = ui.text(label.toUpperCase(Locale.ROOT), 11, ui.fg, true);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setGravity(Gravity.CENTER);
-        name.setPadding(0, ui.dp(6), 0, 0);
-        box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final TextView gRef = g;
-        box.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean has) {
-                box.setBackground(ui.stroked(has ? ui.fg : fill, has ? ui.fg : ui.dim, 2));
-                name.setTextColor(has ? ui.bg : ui.fg);
-                if (gRef != null) {
-                    gRef.setTextColor(has ? ui.bg : ui.fg);
-                }
-                if (img != null) {
-                    img.setColorFilter(Ui.mono(has != ui.light));
-                }
-                pop(box, has);
-                Object tag = box.getTag();
+        return tiles.small(label, art, banner, glyph, new Tiles.Focus() {
+            @Override public void changed(View t, boolean has) {
+                Object tag = t.getTag();
                 if (tag instanceof String) {
                     App a = find((String) tag);
                     if (a != null) {
@@ -1472,40 +1269,6 @@ public class MainActivity extends Activity {
                 }
             }
         });
-
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = Math.round(ui.dp(160) * s);
-        lp.height = Math.round(ui.dp(104) * s);
-        lp.setMargins(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
-        box.setLayoutParams(lp);
-        return box;
-    }
-
-    private void pop(View v, boolean has) {
-        float s = has ? cfg.zoom() : 1f;
-        int ms = cfg.animMs();
-        if (ms == 0) {
-            v.setScaleX(s);
-            v.setScaleY(s);
-        } else {
-            v.animate().scaleX(s).scaleY(s).setDuration(ms).start();
-        }
-        if (has) {
-            ui.click(v);
-        }
-    }
-
-    /** Cadre épais + ombre dure décalée de 5 dp en bas à droite. */
-    private Drawable shadowFrame(boolean focused) {
-        GradientDrawable shadow = new GradientDrawable();
-        shadow.setColor(ui.fg);
-        GradientDrawable box = new GradientDrawable();
-        box.setColor(focused ? ui.fg : Ui.alpha(ui.bg, cfg.tileAlpha()));
-        box.setStroke(ui.dp(3 * ui.stroke), ui.fg);
-        LayerDrawable ld = new LayerDrawable(new Drawable[] {shadow, box});
-        ld.setLayerInset(0, ui.dp(5), ui.dp(5), 0, 0);
-        ld.setLayerInset(1, 0, 0, ui.dp(5), ui.dp(5));
-        return ld;
     }
 
     // ------------------------------------------------------------------ actions
@@ -1740,30 +1503,15 @@ public class MainActivity extends Activity {
     private void updateHomeFeeds() {
         List<String> titles = new ArrayList<String>();
         if (net() && cfg.news()) {
-            String c = cfg.prefs().getString("c_news", "");
-            if (c.isEmpty()) {
+            titles = FeedText.titles(cfg.prefs().getString("c_news", ""), cfg.ncount());
+            if (titles.isEmpty()) {
                 titles.add("CHARGEMENT ...");
-            } else {
-                String[] t = c.split("\n");
-                for (int i = 0; i < t.length && i < cfg.ncount(); i++) {
-                    titles.add(t[i]);
-                }
             }
         }
         List<Home.Tick> ticks = new ArrayList<Home.Tick>();
         if (net() && cfg.bourse() && !cfg.watchIdx().isEmpty()) {
-            for (String line : cfg.prefs().getString("c_quotes", "").split("\n")) {
-                String[] p = line.split("\\|");
-                if (p.length < 3) {
-                    continue;
-                }
-                double ch;
-                try {
-                    ch = Double.parseDouble(p[2]);
-                } catch (NumberFormatException e) {
-                    ch = 0;
-                }
-                ticks.add(new Home.Tick(p[0], p[1], ch));
+            for (String[] p : FeedText.quotes(cfg.prefs().getString("c_quotes", ""))) {
+                ticks.add(new Home.Tick(p[0], p[1], FeedText.change(p[2])));
             }
         }
         home.setFeeds(cfg.get(Cfg.SRC) == 0 ? "ProPublica" : "Flux RSS", titles, ticks);
@@ -1814,39 +1562,14 @@ public class MainActivity extends Activity {
         float px = cfg.speedDp() * getResources().getDisplayMetrics().density;
         String news = "";
         if (net() && cfg.news()) {
-            String c = cfg.prefs().getString("c_news", "");
-            String label = cfg.get(Cfg.SRC) == 0 ? "PROPUBLICA" : "FLUX";
-            if (c.isEmpty()) {
-                news = "* " + label + " * CHARGEMENT ...";
-            } else {
-                String[] t = c.split("\n");
-                StringBuilder sb = new StringBuilder("* " + label + " *");
-                for (int i = 0; i < t.length && i < cfg.ncount(); i++) {
-                    sb.append(' ').append(t[i]).append(" *");
-                }
-                news = sb.toString();
-            }
+            news = FeedText.newsLine(cfg.prefs().getString("c_news", ""), cfg.get(Cfg.SRC) == 0 ? "PROPUBLICA" : "FLUX", cfg.ncount());
         }
         newsBand.setVisibility(news.isEmpty() ? View.GONE : View.VISIBLE);
         newsBand.set(news, px, cfg.anim());
 
         String quotes = "";
         if (net() && cfg.bourse() && !cfg.watchIdx().isEmpty()) {
-            String c = cfg.prefs().getString("c_quotes", "");
-            if (c.isEmpty()) {
-                quotes = "* BOURSE * CHARGEMENT ...";
-            } else {
-                StringBuilder sb = new StringBuilder();
-                for (String line : c.split("\n")) {
-                    String[] p = line.split("\\|");
-                    if (p.length < 3) {
-                        continue;
-                    }
-                    boolean up = !p[2].startsWith("-");
-                    sb.append(p[0]).append(' ').append(p[1]).append(' ').append(up ? "▲+" : "▼").append(up ? p[2] : p[2].substring(1)).append("% * ");
-                }
-                quotes = sb.toString().trim();
-            }
+            quotes = FeedText.quoteLine(cfg.prefs().getString("c_quotes", ""));
         }
         quoteBand.setVisibility(quotes.isEmpty() ? View.GONE : View.VISIBLE);
         quoteBand.set(quotes, px, cfg.anim());
