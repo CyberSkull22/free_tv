@@ -4,12 +4,27 @@
   "description": "Toolkit ADB pour nettoyer, accelerer et securiser une Android TV / Google TV",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CyberSkull22/free_tv.git"
+  },
+  "keywords": [
+    "android-tv",
+    "google-tv",
+    "adb",
+    "debloat",
+    "privacy",
+    "dns",
+    "launcher"
+  ],
   "bin": {
     "freetv": "src/cli.js"
   },
   "scripts": {
     "start": "node src/cli.js ui",
-    "test": "node --test test/freetv.test.js"
+    "demo": "node test/demo.js",
+    "test": "node --test test/freetv.test.js",
+    "help": "node src/cli.js help"
   },
   "engines": {
     "node": ">=18"

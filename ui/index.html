@@ -100,6 +100,17 @@ footer .bar { display: flex; gap: 12px; align-items: center; padding: 3px 20px; 
 #log .e { background: var(--fg); color: var(--bg); display: inline-block; }
 #log .t { color: var(--dim); }
 .blink { animation: bl 1s steps(2) infinite; } @keyframes bl { 50% { opacity: 0; } }
+#status { cursor: pointer; background: none; color: var(--fg); font: inherit; }
+#status:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--fg); color: var(--bg); padding: 6px 10px; }
+.filter { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; } .filter input { flex: 1; }
+.hide { display: none !important; }
+#keys { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 10; }
+#keys[hidden] { display: none; }
+#keys .box { background: var(--bg); min-width: min(460px, 92vw); }
+#keys dl { grid-template-columns: 110px 1fr; }
+footer .bar button { background: none; border: 0; color: var(--dim); font: inherit; letter-spacing: 2px; cursor: pointer; padding: 0; }
+footer .bar button:hover, footer .bar button:focus-visible { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
 @media (max-width: 820px) {
   .shell { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 2px solid var(--fg); display: flex; overflow-x: auto; padding: 0; }
@@ -108,6 +119,7 @@ footer .bar { display: flex; gap: 12px; align-items: center; padding: 3px 20px; 
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Aller au contenu</a>
 <header>
   <svg viewBox="0 0 27 22" shape-rendering="crispEdges" aria-hidden="true" fill="#fff">
     <rect x="8" y="0" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/>
@@ -119,18 +131,33 @@ footer .bar { display: flex; gap: 12px; align-items: center; padding: 3px 20px; 
   </svg>
   <div class="brand">FREE_TV<small>ANDROID TV TOOLKIT · V1.1</small></div>
   <div class="strip dither"></div>
-  <div id="status">NO DEVICE</div>
+  <button id="status" type="button" title="Onglet DEVICE (touche 1)">NO DEVICE</button>
 </header>
 
 <div class="shell">
-  <nav id="nav"></nav>
-  <main id="main"></main>
+  <nav id="nav" aria-label="Onglets"></nav>
+  <main id="main" tabindex="-1" aria-live="polite"></main>
 </div>
 
 <footer>
-  <div class="bar"><span>LOG</span><span class="grow"></span><span id="busy"></span></div>
-  <div id="log"></div>
+  <div class="bar"><span>LOG</span><button type="button" id="logclear" title="Vider le journal">[CLEAR]</button><span class="grow"></span><span id="busy"></span><button type="button" id="keyhelp" title="Raccourcis clavier (?)">[?] RACCOURCIS</button></div>
+  <div id="log" role="log"></div>
 </footer>
+
+<div id="keys" hidden role="dialog" aria-modal="true" aria-labelledby="keys-t"><div class="box">
+  <h1 id="keys-t">Raccourcis</h1>
+  <dl class="kv" style="margin-top:12px">
+    <dt>1 … 9</dt><dd>aller à l'onglet n</dd>
+    <dt>[ ]</dt><dd>onglet précédent / suivant</dd>
+    <dt>/</dt><dd>filtrer la liste (DEBLOAT, APPS)</dd>
+    <dt>R</dt><dd>recharger l'onglet</dd>
+    <dt>?</dt><dd>cette aide</dd>
+    <dt>Échap</dt><dd>fermer / quitter le filtre</dd>
+    <dt>REMOTE</dt><dd>flèches, Entrée = OK, Retour arrière = BACK, Échap = HOME</dd>
+  </dl>
+  <p class="dim small">L'adresse suit l'onglet (#debloat, #apps…) : précédent / suivant du navigateur et favoris fonctionnent.</p>
+  <div class="row" style="margin-top:10px"><button class="b" id="keysclose">Fermer</button></div>
+</div></div>
 
 <script>
 'use strict';
@@ -174,9 +201,38 @@ const TABS = [
 ];
 function drawNav() {
   $('#nav').innerHTML = TABS.map(([id, name], i) =>
-    `${i === 1 || i === 5 ? '<div class="sep dither"></div>' : ''}<button data-v="${id}" class="${id === view ? 'cur' : ''}">${name}<kbd>${i + 1}</kbd></button>`).join('');
+    `${i === 1 || i === 5 ? '<div class="sep dither" aria-hidden="true"></div>' : ''}<button data-v="${id}" class="${id === view ? 'cur' : ''}"${id === view ? ' aria-current="page"' : ''} title="${name} (touche ${i + 1})">${name}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('');
 }
-$('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
+$('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) nav(b.dataset.v); });
+$('#status').onclick = () => nav('device');
+$('#logclear').onclick = () => { $('#log').innerHTML = ''; };
+
+// Routage par l'adresse (#debloat…) : précédent / suivant du navigateur, favoris, rechargement.
+const tabTitle = (v) => (TABS.find((t) => t[0] === v) || [v, v])[1];
+const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return TABS.some((t) => t[0] === h) ? h : 'device'; };
+function nav(v) { if (location.hash.slice(1) === v) go(v); else location.hash = v; }
+window.addEventListener('hashchange', () => go(fromHash()));
+
+// Filtre texte d'une liste : chaque élément [data-q] est masqué s'il ne contient pas tous les mots tapés.
+function filterBox(root, placeholder) {
+  const box = document.createElement('div');
+  box.className = 'filter';
+  box.innerHTML = `<input type="text" data-filter placeholder="${esc(placeholder)}" aria-label="Filtrer"><span class="dim small" data-count></span>`;
+  const input = box.querySelector('input'), count = box.querySelector('[data-count]');
+  const apply = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0, total = 0;
+    root.querySelectorAll('[data-q]').forEach((el) => {
+      total++;
+      const ok = words.every((w) => el.dataset.q.includes(w));
+      el.classList.toggle('hide', !ok); if (ok) shown++;
+    });
+    count.textContent = words.length ? `${shown} / ${total}` : '';
+  };
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; apply(); input.blur(); } });
+  return box;
+}
 
 async function refreshState() {
   const s = await run('', () => api('/api/state'));
@@ -187,15 +243,21 @@ async function refreshState() {
   el.textContent = !S.adb ? 'ADB MISSING' : d ? `● ${d.model || 'TV'} @ ${d.serial}` : 'NO DEVICE';
 }
 
+let seq = 0;
 async function go(v) {
+  const mine = ++seq;
   view = v; drawNav();
-  const m = $('#main');
+  document.title = `FREE_TV · ${tabTitle(v).toUpperCase()}`;
+  // Chaque affichage a son propre conteneur : un onglet encore en chargement quand on en change
+  // écrit dans un conteneur détaché au lieu d'écraser le nouvel onglet.
+  const m = document.createElement('section');
+  $('#main').replaceChildren(m);
   if (v !== 'device' && !S.serial) {
-    m.innerHTML = `<h1>${esc(v)}</h1><div class="box inv">AUCUNE TV CONNECTÉE — ouvre l'onglet DEVICE.</div>`;
+    m.innerHTML = `<h1>${esc(v)}</h1><div class="box inv">AUCUNE TV CONNECTÉE — <a href="#device" style="color:inherit">ouvre l'onglet DEVICE</a> (touche 1).</div>`;
     return;
   }
   m.innerHTML = `<h1>${esc(v)}</h1><p class="dim">LOADING <span class="blink">█</span></p>`;
-  try { await VIEWS[v](m); } catch (e) { m.innerHTML = `<h1>${esc(v)}</h1><div class="box inv">${esc(e.message)}</div>`; log(e.message, true); }
+  try { await VIEWS[v](m); } catch (e) { if (mine === seq) { m.innerHTML = `<h1>${esc(v)}</h1><div class="box inv">${esc(e.message)}</div>`; log(e.message, true); } }
 }
 
 const riskTag = (r) => `<span class="tag ${r === 'safe' ? '' : 'fill'}">${esc(r)}</span>`;
@@ -282,7 +344,7 @@ const VIEWS = {
     const d = await api('/api/debloat');
     const sel = new Set();
     const rows = (list) => list.map((c) => `
-      <tr class="${c.state === 'disabled' || c.protected ? 'off' : 'pick'}" data-p="${esc(c.pkg)}">
+      <tr class="${c.state === 'disabled' || c.protected ? 'off' : 'pick'}" data-p="${esc(c.pkg)}" data-q="${esc(`${c.label} ${c.pkg} ${c.cat} ${c.risk}`.toLowerCase())}">
         <td class="ck">${c.state === 'disabled' ? '[■]' : c.protected ? '[#]' : '[ ]'}</td>
         <td><b>${esc(c.label)}</b><div class="dim small">${esc(c.pkg)}${c.note ? ' — ' + esc(c.note) : ''}${c.protected ? ` — PROTÉGÉ : ${esc(c.protected)}` : ''}${c.confirm && !c.protected ? ` — CONFIRMATION REQUISE : ${esc(c.confirm)}` : ''}</div></td>
         <td><span class="tag">${esc(c.cat)}</span></td><td>${riskTag(c.risk)}</td>
@@ -291,10 +353,12 @@ const VIEWS = {
     <div class="box"><dl class="kv"><dt>Marque</dt><dd>${esc(d.brandKey)}</dd><dt>Accueil actif</dt><dd>${esc(d.home || '?')}</dd><dt>Launchers</dt><dd>${esc(d.launchers.join(', ') || '?')}</dd></dl></div>
     <h2>Profils</h2><div class="row">${Object.entries(d.profiles).map(([id, p]) => `<button class="b" data-prof="${id}" title="${esc(p.desc)}">${esc(p.label)} · ${p.pkgs.length}</button>`).join('')}<button class="b" data-prof="none">Clear</button></div>
     <p class="dim small" id="profdesc" style="margin:10px 0 0">Choisis un profil, ajuste ligne par ligne, puis applique.</p>
+    <div id="dbf"></div>
     <h2>Paquets reconnus (${d.candidates.length})</h2>
     ${d.candidates.length ? `<table><tr><th></th><th>Paquet</th><th>Type</th><th>Risque</th><th></th></tr>${rows(d.candidates)}</table>` : '<p class="dim">Aucun paquet de la base n\'est installé sur cette TV.</p>'}
     ${d.suspects.length ? `<h2>À vérifier (${d.suspects.length})</h2><p class="dim small">Paquets système absents de la base mais au nom évocateur. Jamais présélectionnés : cherche le nom avant de cocher.</p><table>${rows(d.suspects)}</table>` : ''}
     <div class="row" style="margin-top:18px"><button class="b" id="apply">Désactiver la sélection (0)</button><span class="dim small">[ ] actif · [x] sélectionné · [■] déjà désactivé · [#] verrouillé</span></div>`;
+    $('#dbf').replaceWith(filterBox(m, 'filtrer : nom, paquet, type (ads, tracking…), risque — touche /'));
     const paint = () => {
       m.querySelectorAll('tr.pick').forEach((tr) => { tr.querySelector('.ck').textContent = sel.has(tr.dataset.p) ? '[x]' : '[ ]'; });
       $('#apply').textContent = `Désactiver la sélection (${sel.size})`;
@@ -370,7 +434,7 @@ const VIEWS = {
       b.disabled = true; log(`${b.textContent.trim()}…`);
       const r = await run('', () => api('/api/action', { id }));
       if (r) log(r.message, !r.ok);
-      if (id === 'reboot') { await refreshState(); go('device'); } else go('perf');
+      if (id === 'reboot') { await refreshState(); nav('device'); } else go('perf');
     });
     wireTweaks(m, () => go('perf'));
   },
@@ -388,7 +452,7 @@ const VIEWS = {
     $('#lock').onclick = async () => {
       if (!confirm('Couper le débogage ADB ?\n\nFREE_TV sera déconnecté. Tes réglages restent en place.')) return;
       const r = await run('', () => api('/api/security/lock', {}));
-      if (r) { log(r.message); await refreshState(); go('device'); }
+      if (r) { log(r.message); await refreshState(); nav('device'); }
     };
     wireTweaks(m, () => go('security'));
   },
@@ -398,7 +462,7 @@ const VIEWS = {
     const L = d.launcher;
     const SST = { ok: '[ OK ]', off: '[OFF ]', warn: '[WARN]', absent: '[ -- ]' };
     const needFix = sv.apps.some((a) => a.state === 'off' || a.state === 'warn');
-    const tile = (a) => `<div class="app"><div class="n">${esc(a.label)}</div><div class="p" title="${esc(a.pkg)}">${esc(a.pkg)}</div>
+    const tile = (a) => `<div class="app" data-q="${esc(`${a.label} ${a.pkg}`.toLowerCase())}"><div class="n">${esc(a.label)}</div><div class="p" title="${esc(a.pkg)}">${esc(a.pkg)}</div>
       <div class="row" style="gap:6px"><button class="b s" data-run="${esc(a.pkg)}">Run</button><button class="b s" data-stop="${esc(a.pkg)}">Stop</button>${a.system ? '' : `<button class="b s" data-del="${esc(a.pkg)}">Del</button>`}</div></div>`;
     const tv = d.apps.filter((a) => a.kind === 'tv'), ph = d.apps.filter((a) => a.kind === 'android');
     m.innerHTML = `<h1>Apps</h1><p class="lead">Toutes tes applis, y compris les applis Android « téléphone » que l'accueil d'origine cache.</p>
@@ -413,8 +477,10 @@ const VIEWS = {
     <div id="hostres" class="small" style="margin-top:10px"></div>
     <h2>Installer un APK</h2><div class="row"><input type="text" id="apk" class="grow" placeholder="Chemin du fichier .apk sur ce PC (ex. C:\\Users\\moi\\Downloads\\app.apk)"><button class="b" id="apkgo">Install</button></div>
     <p class="dim small">N'installe que des APK dont tu connais la source : un APK a les mêmes droits qu'une appli du Play Store.</p>
+    <h2>Toutes les applis</h2><div id="apf"></div>
     <h2>Applis TV (${tv.length})</h2><div class="apps">${tv.map(tile).join('')}</div>
     <h2>Applis Android (${ph.length})</h2>${ph.length ? `<div class="apps">${ph.map(tile).join('')}</div>` : '<p class="dim">Aucune appli « téléphone » installée.</p>'}`;
+    $('#apf').replaceWith(filterBox(m, 'filtrer par nom ou paquet — touche /'));
     const act = (attr, path, label, ask) => m.querySelectorAll(`[data-${attr}]`).forEach((b) => b.onclick = async () => {
       const pkg = b.dataset[attr];
       if (ask && !confirm(`${ask}\n\n${pkg}`)) return;
@@ -560,10 +626,27 @@ const VIEWS = {
 };
 
 let remotePress = null;
+const keys = $('#keys');
+let keysReturn = null;
+const showKeys = (on) => {
+  if (on) { keysReturn = document.activeElement; keys.hidden = false; $('#keysclose').focus(); }
+  else { keys.hidden = true; if (keysReturn) keysReturn.focus(); }
+};
+$('#keyhelp').onclick = () => showKeys(true);
+$('#keysclose').onclick = () => showKeys(false);
+keys.addEventListener('click', (e) => { if (e.target === keys) showKeys(false); });
 document.addEventListener('keydown', (e) => {
+  if (!keys.hidden) { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); showKeys(false); } return; }
   const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-9]$/.test(e.key)) { go(TABS[Number(e.key) - 1][0]); return; }
+  if (/^[1-9]$/.test(e.key)) { nav(TABS[Number(e.key) - 1][0]); return; }
+  if (e.key === '[' || e.key === ']') {
+    const i = TABS.findIndex((t) => t[0] === view);
+    nav(TABS[(i + (e.key === ']' ? 1 : TABS.length - 1)) % TABS.length][0]); return;
+  }
+  if (e.key === '?') { e.preventDefault(); showKeys(true); return; }
+  if (e.key === '/') { const f = $('[data-filter]'); if (f) { e.preventDefault(); f.focus(); } return; }
+  if ((e.key === 'r' || e.key === 'R') && view !== 'remote') { go(view); return; }
   if (view === 'remote' && remotePress) {
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back', Escape: 'home' };
     if (map[e.key] && e.target.tagName !== 'BUTTON') { e.preventDefault(); remotePress(map[e.key]); }
@@ -574,7 +657,7 @@ document.addEventListener('keydown', (e) => {
   drawNav(); log('FREE_TV prêt.');
   await refreshState();
   if (!S.adb) log('ADB introuvable : lance setup.ps1.', true);
-  go('device');
+  go(fromHash());
   setInterval(refreshState, 8000);
 })();
 </script>

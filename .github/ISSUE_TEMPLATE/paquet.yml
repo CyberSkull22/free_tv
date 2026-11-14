@@ -1,0 +1,35 @@
+name: Paquet à ajouter ou mal classé
+description: Une pub reste, un paquet désactivé casse quelque chose, une marque n'est pas couverte
+labels: [paquets]
+body:
+  - type: input
+    id: pkg
+    attributes:
+      label: Paquet
+      placeholder: com.exemple.adservice
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV
+      description: Marque, modèle et version d'Android (sortie de « freetv status »)
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Problème
+      options:
+        - Absent de la base (à ajouter)
+        - Désactivé à tort (casse une fonction)
+        - Mauvaise catégorie ou mauvais risque
+    validations:
+      required: true
+  - type: textarea
+    id: effect
+    attributes:
+      label: Effet constaté
+      description: Qu'est-ce qui disparaît ou casse quand il est désactivé ? Qu'est-ce qui revient quand il est réactivé ?
+    validations:
+      required: true

@@ -363,3 +363,52 @@ test('serveur : jeton obligatoire, hôte vérifié, API fonctionnelle', async ()
     assert.equal(code, 403);
   } finally { server.close(); }
 });
+
+test('packages.json : format valide', () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'packages.json'), 'utf8'));
+  const CATS = ['ads', 'telemetry', 'bloat', 'assistant', 'screensaver', 'apps', 'launcher', 'updater'];
+  const RISKS = ['safe', 'caution', 'expert'];
+  const brands = device.BRANDS.map(([k]) => k);
+  const seen = new Set();
+  for (const row of raw.packages) {
+    const where = JSON.stringify(row).slice(0, 80);
+    assert.equal(row.length, 6, `6 champs attendus : ${where}`);
+    const [pkg, label, cat, risk, br, note] = row;
+    assert.match(pkg, /^[a-zA-Z][\w]*(\.[\w]+)+$/, `nom de paquet invalide : ${where}`);
+    assert.ok(!seen.has(pkg), `paquet en double : ${pkg}`); seen.add(pkg);
+    assert.ok(label && typeof label === 'string', `libellé manquant : ${where}`);
+    assert.ok(CATS.includes(cat), `catégorie inconnue « ${cat} » : ${where}`);
+    assert.ok(RISKS.includes(risk), `risque inconnu « ${risk} » : ${where}`);
+    assert.ok(br === '*' || (Array.isArray(br) && br.length && br.every((b) => brands.includes(b))), `marques invalides : ${where}`);
+    assert.equal(typeof note, 'string', `note : chaîne attendue (éventuellement vide) : ${where}`);
+  }
+});
+
+test('CLI : options, alias, suggestions', () => {
+  const { parseArgs, suggest, UsageError } = require('../src/cli');
+  assert.deepEqual(parseArgs([]), { cmd: 'ui', pos: [], opts: {} });
+  assert.deepEqual(parseArgs(['debloat', 'light', '-y']), { cmd: 'debloat', pos: ['light'], opts: { yes: true } });
+  assert.deepEqual(parseArgs(['backup', 'avant', 'maj', '--out=f.json']).opts, { out: 'f.json' });
+  assert.deepEqual(parseArgs(['backup', '--out', 'f.json', 'nom']), { cmd: 'backup', pos: ['nom'], opts: { out: 'f.json' } });
+  assert.equal(parseArgs(['status', '-s', '10.0.0.2:5555']).opts.serial, '10.0.0.2:5555');
+  assert.deepEqual(parseArgs(['restore', '-hy']).opts, { help: true, yes: true });
+  assert.equal(parseArgs(['--help']).cmd, 'help');
+  assert.equal(parseArgs(['sync', '--help']).cmd, 'sync');
+  assert.deepEqual(parseArgs(['enable', '--', '--bizarre']).pos, ['--bizarre']);
+  assert.throws(() => parseArgs(['deblot']), (e) => e instanceof UsageError && /debloat/.test(e.message));
+  assert.throws(() => parseArgs(['dns', '--forc']), /--force/);
+  assert.throws(() => parseArgs(['debloat', '--force']), UsageError, 'option d\'une autre commande refusée');
+  assert.throws(() => parseArgs(['backup', '--out']), /attend une valeur/);
+  assert.throws(() => parseArgs(['check', '--report=oui']), /ne prend pas de valeur/);
+  assert.equal(suggest('blanced', ['light', 'balanced', 'max']), 'balanced');
+  assert.equal(suggest('zzz', ['light', 'balanced', 'max']), null);
+});
+
+test('CLI : chaque commande a une description et une fonction', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'cli.js'), 'utf8');
+  const { COMMANDS } = require('../src/cli');
+  for (const [name, c] of Object.entries(COMMANDS)) {
+    assert.ok(c.desc, `${name} : description manquante`);
+    assert.ok(src.includes(`async ${name}(`), `${name} : fonction manquante dans commands`);
+  }
+});

@@ -1,0 +1,39 @@
+name: Bug
+description: Quelque chose ne marche pas (commande, tableau de bord, launcher)
+labels: [bug]
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: TV
+      description: Marque, modèle et version d'Android (sortie de « freetv status »)
+      placeholder: Xiaomi MiTV-MOOQ1, Android 10
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Où
+      options: [Ligne de commande, Tableau de bord, Launcher FREE_TV, setup.ps1 / build.ps1]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui s'est passé
+      description: Commande lancée, sortie complète, ce que tu attendais.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de FREE_TV
+      description: Sortie de « freetv version »
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Vie privée
+      options:
+        - label: Je n'ai pas collé le contenu de backups/ (il décrit ma TV et mes applis).
+          required: true

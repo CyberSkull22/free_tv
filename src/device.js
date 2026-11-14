@@ -80,4 +80,4 @@ async function packages(serial) {
   };
 }
 
-module.exports = { info, props, packages, brandKey, parseProps };
+module.exports = { info, props, packages, brandKey, parseProps, BRANDS };

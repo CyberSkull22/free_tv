@@ -36,7 +36,26 @@ Pour essayer sans TV : `node test/demo.js` (TV simulée, http://127.0.0.1:7879).
 | BACKUP | Sauvegarde complète de la TV, contrôle après une mise à jour système, mises à jour autorisées |
 | UNDO | Journal de chaque changement, restauration en un clic |
 
-La même chose existe en ligne de commande : `.\freetv.cmd help`.
+Navigation au clavier : `1`…`9` pour les onglets, `[` `]` précédent / suivant, `/` pour filtrer les listes
+(DEBLOAT, APPS), `R` pour recharger, `?` pour l'aide. L'adresse suit l'onglet (`#debloat`, `#apps`…) :
+précédent / suivant du navigateur et favoris fonctionnent.
+
+## Ligne de commande
+
+La même chose existe en ligne de commande : `.\freetv.cmd help` liste les commandes par groupe,
+`.\freetv.cmd help <commande>` (ou `<commande> --help`) détaille ses options.
+
+| Option | Effet |
+| --- | --- |
+| `--serial`, `-s <série>` | TV à piloter si plusieurs sont connectées (ou `FREETV_SERIAL`) |
+| `--yes`, `-y` | pas de confirmation (scripts, tâches planifiées) |
+| `--no-color` | sortie sans couleurs (ou `NO_COLOR=1`) |
+| `--help`, `-h` / `--version`, `-v` | aide / version |
+
+Les options s'écrivent `--out fichier.json` ou `--out=fichier.json`, les drapeaux courts se groupent (`-sy`).
+Une commande ou une option mal tapée propose la bonne (`deblot` → `debloat`). Codes de sortie : `0` OK,
+`1` échec ou différences (`check`), `2` erreur d'utilisation. Hors terminal, les commandes qui demandent
+une confirmation (`debloat`, `sync`, `restore --all`, `lock`) exigent `--yes`.
 
 ## Sauvegarde et mises à jour
 
@@ -195,6 +214,12 @@ Les tests tournent contre un faux ADB (`test/mock-adb.js`) : aucune TV requise.
 
 FREE_TV modifie ta TV via ADB. Tout est conçu pour être annulable, mais tu l'utilises à tes
 risques : fais une sauvegarde (`freetv backup`) avant de toucher à quoi que ce soit.
+
+## Contribuer
+
+Les retours sur de vraies TV (paquets mal classés, marques non couvertes) sont le plus utile.
+`npm test` lance les tests, `npm run demo` le tableau de bord sur une TV simulée, sans aucune dépendance.
+Voir [CONTRIBUTING.md](CONTRIBUTING.md), et [SECURITY.md](SECURITY.md) pour signaler une faille.
 
 ## Licence
 

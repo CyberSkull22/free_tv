@@ -11,5 +11,4 @@ process.env.FREETV_MOCK_STATE = path.join(dir, 'state.json');
 process.env.FREETV_BACKUPS = path.join(dir, 'backups');
 process.env.FREETV_DNS_WAIT = '300';
 process.env.FREETV_PORT = process.env.FREETV_PORT || '7879';
-process.argv.splice(2, 0, 'ui', '--no-open');
-require('../src/cli.js');
+require('../src/cli.js').main(['ui', '--no-open', ...process.argv.slice(2)]);
