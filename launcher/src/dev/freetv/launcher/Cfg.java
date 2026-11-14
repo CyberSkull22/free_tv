@@ -65,8 +65,8 @@ final class Cfg {
     static final Opt SAVERSTYLE = new Opt("saverstyle", "STYLE DE L'ECONOMISEUR", 0, "HORLOGE", "HORLOGE + DATE", "PHOTO", "ANIME", "ECRAN NOIR");
     static final Opt STARTUP = new Opt("startup", "AU DEMARRAGE DE LA TV", 0, "ACCUEIL", "DERNIERE ENTREE HDMI", "DERNIERE APPLI");
     // ---- télécommande
-    static final String[] ACTION_IDS = {"quick", "search", "settings", "hub", "inputs", "live", "info", "saver", "black", "store", "files", "privacy", "none"};
-    static final String[] ACTION_NAMES = {"PANNEAU RAPIDE", "RECHERCHE", "PARAMETRES FREE_TV", "REGLAGES ANDROID", "ENTREES / HDMI", "TV EN DIRECT", "INFOS SYSTEME", "ECONOMISEUR", "ECRAN NOIR", "PLAY STORE", "FICHIERS USB", "VIE PRIVEE", "RIEN"};
+    static final String[] ACTION_IDS = {"quick", "search", "settings", "hub", "inputs", "live", "info", "saver", "black", "store", "files", "privacy", "none", "feeds"};
+    static final String[] ACTION_NAMES = {"PANNEAU RAPIDE", "RECHERCHE", "PARAMETRES FREE_TV", "REGLAGES ANDROID", "ENTREES / HDMI", "TV EN DIRECT", "INFOS SYSTEME", "ECONOMISEUR", "ECRAN NOIR", "PLAY STORE", "FICHIERS USB", "VIE PRIVEE", "RIEN", "INFOS ET BOURSE"};
     static final Opt KRED = new Opt("kred", "TOUCHE ROUGE", 0, ACTION_NAMES);
     static final Opt KGREEN = new Opt("kgreen", "TOUCHE VERTE", 1, ACTION_NAMES);
     static final Opt KYELLOW = new Opt("kyellow", "TOUCHE JAUNE", 4, ACTION_NAMES);
@@ -82,8 +82,8 @@ final class Cfg {
     private static final Set<String> DEFAULT_WATCH = new HashSet<String>(Arrays.asList("AAPL", "MSFT", "CAC40", "BTC", "EUR/USD", "OR"));
 
     /** Raccourcis possibles du panneau rapide (identifiants de Actions). */
-    static final String[] QUICK_IDS = {"net", "bt", "search", "store", "inputs", "live", "audio", "display", "saver", "black", "hub", "info", "settings", "files", "privacy", "sysupdate"};
-    static final String[] QUICK_NAMES = {"RESEAU", "BLUETOOTH", "APPLIS", "PLAY STORE", "HDMI", "TV EN DIRECT", "SON", "AFFICHAGE", "ECONOMISEUR", "ECRAN NOIR", "REGLAGES", "INFOS", "FREE_TV", "FICHIERS", "VIE PRIVEE", "MAJ SYSTEME"};
+    static final String[] QUICK_IDS = {"net", "bt", "search", "store", "inputs", "live", "audio", "display", "saver", "black", "hub", "info", "settings", "files", "privacy", "sysupdate", "feeds"};
+    static final String[] QUICK_NAMES = {"RESEAU", "BLUETOOTH", "APPLIS", "PLAY STORE", "HDMI", "TV EN DIRECT", "SON", "AFFICHAGE", "ECONOMISEUR", "ECRAN NOIR", "REGLAGES", "INFOS", "FREE_TV", "FICHIERS", "VIE PRIVEE", "MAJ SYSTEME", "INFOS & BOURSE"};
     private static final String DEFAULT_QUICK = "net\nbt\nsearch\nstore\ninputs\nlive\naudio\ndisplay\nsaver\nblack\nhub\ninfo";
 
     private final SharedPreferences p;
@@ -354,7 +354,7 @@ final class Cfg {
         for (Opt o : ALL) {
             e.remove(o.key);
         }
-        e.remove("watch").remove("newsUrl").remove("c_news").remove("c_quotes").remove("c_wx").remove("quick");
+        e.remove("watch").remove("newsUrl").remove("c_news").remove("c_links").remove("c_quotes").remove("c_wx").remove("quick");
         e.putLong("t_news", 0).putLong("t_quotes", 0).putLong("t_wx", 0);
         e.apply();
         bump();

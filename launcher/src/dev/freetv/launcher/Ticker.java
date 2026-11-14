@@ -78,6 +78,11 @@ final class Ticker extends FrameLayout {
         }
     }
 
+    /** Couleur du texte (inversée quand le bandeau a le focus). */
+    void setTextColor(int c) {
+        tv.setTextColor(c);
+    }
+
     /** Met le défilement en pause (accueil caché ou au repos) sans perdre sa position. */
     void setPaused(boolean p) {
         paused = p;

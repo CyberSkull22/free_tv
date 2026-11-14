@@ -561,6 +561,8 @@ public class MainActivity extends Activity {
         quoteBand.setPadding(ui.dp(8), 0, 0, 0);
         quoteBand.setVisibility(View.GONE);
         root.addView(quoteBand, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(34)));
+        clickableBand(newsBand, false);
+        clickableBand(quoteBand, true);
 
         setContentView(frame);
         updateHeader();
@@ -626,6 +628,12 @@ public class MainActivity extends Activity {
                 if (i < homeApps.size()) {
                     curPkg = homeApps.get(i).pkg;
                     ui.click(home);
+                }
+            }
+
+            @Override public void onFeeds() {
+                if (movePkg == null) {
+                    Actions.run(MainActivity.this, "feeds");
                 }
             }
         });
@@ -1235,6 +1243,9 @@ public class MainActivity extends Activity {
         items.add(new Object[] {"REGLAGES ANDROID", "[#]", "hub"});
         items.add(new Object[] {"PARAMETRES FREE_TV", "[*]", "settings"});
         items.add(new Object[] {"INFOS SYSTEME", "[i]", "info"});
+        if (net()) {
+            items.add(new Object[] {"INFOS ET BOURSE", "[%]", "feeds"});
+        }
         items.add(new Object[] {"VIE PRIVEE", "[o]", "privacy"});
         items.add(new Object[] {showHidden ? "CACHER LES MASQUEES" : "MASQUEES (" + maskedCount + ")", showHidden ? "[-]" : "[+]", "hidden"});
         if (safe) {
@@ -1756,6 +1767,36 @@ public class MainActivity extends Activity {
             }
         }
         home.setFeeds(cfg.get(Cfg.SRC) == 0 ? "ProPublica" : "Flux RSS", titles, ticks);
+    }
+
+    /**
+     * Bandeau d'infos ou de cours sélectionnable au D-pad : OK ouvre INFOS ET BOURSE (titre -> article,
+     * cours -> page de marché). Le focus inverse ses couleurs. filled = bandeau plein (cours).
+     */
+    private void clickableBand(final Ticker t, final boolean filled) {
+        t.setFocusable(true);
+        t.setFocusableInTouchMode(false);
+        t.setClickable(true);
+        t.setContentDescription(filled ? "BOURSE : OK POUR LES DONNEES DE MARCHE" : "INFOS : OK POUR LIRE LES ARTICLES");
+        t.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean has) {
+                boolean full = filled != has; // le focus inverse le bandeau
+                if (full) {
+                    t.setBackgroundColor(ui.fg);
+                } else {
+                    t.setBackground(ui.stroked(Ui.alpha(ui.bg, has ? 255 : cfg.tileAlpha()), ui.fg, 3));
+                }
+                t.setTextColor(full ? ui.bg : ui.fg);
+                if (has) {
+                    ui.click(t);
+                }
+            }
+        });
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Actions.run(MainActivity.this, "feeds");
+            }
+        });
     }
 
     /** Réseau autorisé : réglage INTERNET = OUI et pas en mode sans échec. */

@@ -50,10 +50,13 @@ final class Feeds {
 
         String url = cfg.newsUrl();
         if (cfg.news() && url.startsWith("https://")
-            && (force || now - p.getLong("t_news", 0) > cfg.nfreqMs() || !url.equals(p.getString("u_news", "")))) {
+            && (force || now - p.getLong("t_news", 0) > cfg.nfreqMs() || !url.equals(p.getString("u_news", ""))
+                || !p.contains("c_links"))) { // cache d'avant les liens d'articles : on le complète
             try {
-                List<String> t = news(url, 10);
-                p.edit().putString("c_news", join(t)).putString("u_news", url).putLong("t_news", now).apply();
+                List<String> links = new ArrayList<String>();
+                List<String> t = news(url, 10, links);
+                p.edit().putString("c_news", join(t)).putString("c_links", join(links))
+                    .putString("u_news", url).putLong("t_news", now).apply();
                 changed = true;
             } catch (Exception e) {
                 p.edit().putLong("t_news", now - cfg.nfreqMs() + 120000L).apply(); // nouvel essai dans 2 min
@@ -95,24 +98,45 @@ final class Feeds {
 
     // ------------------------------------------------------------------ sources
 
-    static List<String> news(String url, int max) throws Exception {
+    /**
+     * Titres du flux (RSS « item » ou Atom « entry »). links reçoit, dans le même ordre, le lien de
+     * chaque article (vide s'il manque ou n'est pas en http(s)) : il n'est ouvert que sur demande.
+     */
+    static List<String> news(String url, int max, List<String> links) throws Exception {
         String xml = http(url);
         XmlPullParser x = Xml.newPullParser();
         x.setInput(new StringReader(xml));
         List<String> out = new ArrayList<String>();
         boolean inItem = false;
+        String title = null;
+        String link = "";
         for (int ev = x.getEventType(); ev != XmlPullParser.END_DOCUMENT && out.size() < max; ev = x.next()) {
             if (ev == XmlPullParser.START_TAG) {
                 String n = x.getName();
                 if ("item".equals(n) || "entry".equals(n)) {
                     inItem = true;
+                    title = null;
+                    link = "";
                 } else if (inItem && "title".equals(n)) {
-                    String t = x.nextText().replace('\n', ' ').trim();
-                    if (!t.isEmpty()) {
-                        out.add(t);
+                    title = x.nextText().replace('\n', ' ').trim();
+                } else if (inItem && "link".equals(n) && link.isEmpty()) {
+                    String href = x.getAttributeValue(null, "href"); // Atom
+                    String rel = x.getAttributeValue(null, "rel");
+                    if (href != null) {
+                        if (rel == null || "alternate".equals(rel)) {
+                            link = safeUrl(href);
+                        }
+                    } else {
+                        link = safeUrl(x.nextText()); // RSS
                     }
                 }
             } else if (ev == XmlPullParser.END_TAG && ("item".equals(x.getName()) || "entry".equals(x.getName()))) {
+                if (inItem && title != null && !title.isEmpty()) {
+                    out.add(title);
+                    if (links != null) {
+                        links.add(link);
+                    }
+                }
                 inItem = false;
             }
         }
@@ -120,6 +144,33 @@ final class Feeds {
             throw new IOException("flux vide");
         }
         return out;
+    }
+
+    /** Lien d'article accepté seulement en http(s), sans retour à la ligne ; sinon chaîne vide. */
+    static String safeUrl(String u) {
+        if (u == null) {
+            return "";
+        }
+        u = u.trim();
+        String l = u.toLowerCase(Locale.ROOT);
+        if (!(l.startsWith("https://") || l.startsWith("http://")) || u.indexOf('\n') >= 0 || u.indexOf(' ') >= 0) {
+            return "";
+        }
+        return u;
+    }
+
+    /** Page de marché (Yahoo Finance) d'un symbole affiché ; null si inconnu. */
+    static String marketUrl(String sym) {
+        for (int i = 0; i < SYMS.length; i++) {
+            if (SYMS[i].equals(sym)) {
+                try {
+                    return "https://finance.yahoo.com/quote/" + java.net.URLEncoder.encode(YAHOO[i], "UTF-8") + "/";
+                } catch (java.io.UnsupportedEncodingException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     /** Renvoie « SYMBOLE|prix|variation en % » (variation depuis la clôture précédente). */

@@ -47,6 +47,9 @@ final class Actions {
             case "info":
                 a.startActivity(new Intent(a, InfoActivity.class));
                 break;
+            case "feeds":
+                a.startActivity(new Intent(a, FeedsActivity.class));
+                break;
             case "privacy":
                 a.startActivity(new Intent(a, PrivacyActivity.class));
                 break;
