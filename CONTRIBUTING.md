@@ -21,7 +21,7 @@ Pour piloter une vraie TV, il faut ADB : `setup.ps1` sous Windows, ou `FREETV_AD
 | Chemin | Rôle |
 | --- | --- |
 | `src/cli.js` | Ligne de commande. Chaque commande est déclarée dans `COMMANDS` (arguments, options, aide) |
-| `src/server.js` + `ui/index.html` | Tableau de bord local (127.0.0.1, jeton obligatoire). Un onglet = une entrée de `VIEWS` |
+| `src/server.js` + `ui/index.html` + `ui/app.js` | Tableau de bord local (127.0.0.1, jeton obligatoire). Un onglet = une entrée de `VIEWS` dans `ui/app.js` ; aucun script en ligne dans la page (CSP) |
 | `src/adb.js` | Seul module qui lance `adb` |
 | `src/debloat.js` | Scan, profils, garde-fous (`CORE_RE` : ce qui n'est jamais désactivé) |
 | `src/tweaks.js`, `security.js`, `perf.js`, `apps.js`, `streaming.js`, `updates.js` | Un module par onglet |
