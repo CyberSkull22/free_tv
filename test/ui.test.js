@@ -1,5 +1,5 @@
 'use strict';
-// Cohérence du tableau de bord (ui/index.html) sans navigateur ni dépendance :
+// Cohérence du tableau de bord (ui/index.html + ui/app.js) sans navigateur ni dépendance :
 // le script se compile, chaque élément cherché existe, chaque route appelée existe côté serveur.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,12 +9,13 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'ui', 'index.html'), 'utf8');
 const server = fs.readFileSync(path.join(__dirname, '..', 'src', 'server.js'), 'utf8');
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-const js = scripts.join('\n;\n');
+const js = fs.readFileSync(path.join(__dirname, '..', 'ui', 'app.js'), 'utf8');
 
 test('tableau de bord : le script se compile', () => {
-  assert.ok(scripts.length > 0, 'aucun <script> en ligne');
-  assert.doesNotThrow(() => new vm.Script(js, { filename: 'ui/index.html' }));
+  assert.doesNotThrow(() => new vm.Script(js, { filename: 'ui/app.js' }));
+  // La CSP interdit les scripts en ligne : tout doit passer par app.js.
+  assert.doesNotMatch(html, /<script>|\son[a-z]+="/i, 'script ou gestionnaire en ligne dans index.html');
+  assert.match(html, /<script src="\/app\.js"><\/script>/);
 });
 
 test('tableau de bord : aucune ressource externe (tout reste en local)', () => {
@@ -23,7 +24,7 @@ test('tableau de bord : aucune ressource externe (tout reste en local)', () => {
 });
 
 test('tableau de bord : chaque #id recherché existe dans la page', () => {
-  const ids = new Set([...html.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
+  const ids = new Set([...(html + js).matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
   const refs = new Set([...js.matchAll(/\$\('#([\w-]+)'\)|getElementById\('([\w-]+)'\)/g)].map((m) => m[1] || m[2]));
   assert.ok(refs.size > 0);
   const missing = [...refs].filter((r) => !ids.has(r));

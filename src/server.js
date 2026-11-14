@@ -154,7 +154,7 @@ function start(port = 7878) {
     res.writeHead(code, {
       'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
       ...extra,
     });
     res.end(Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body));
@@ -180,6 +180,11 @@ function start(port = 7878) {
       if (!cookieOk) return send(res, 401, 'Session absente : ouvre le lien affiché dans le terminal par « freetv ui ».', 'text/plain; charset=utf-8');
       const html = fs.readFileSync(path.join(adb.ROOT, 'ui', 'index.html'), 'utf8');
       return send(res, 200, html, 'text/html; charset=utf-8');
+    }
+    // Script de la page : même session que la page (la CSP interdit tout script en ligne).
+    if (req.method === 'GET' && url.pathname === '/app.js') {
+      if (!cookieOk) return send(res, 401, '// session absente', 'text/javascript; charset=utf-8');
+      return send(res, 200, fs.readFileSync(path.join(adb.ROOT, 'ui', 'app.js'), 'utf8'), 'text/javascript; charset=utf-8');
     }
     if (!url.pathname.startsWith('/api/')) return send(res, 404, { ok: false, error: 'Introuvable.' });
     // Scripts : en-tête X-FreeTV-Token. Navigateur : cookie + en-tête X-FreeTV (anti-CSRF).

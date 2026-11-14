@@ -25,6 +25,13 @@ test('serveur : jeton obligatoire, hôte vérifié, API fonctionnelle', async ()
     const cookie = setCookie.split(';')[0];
     const page = await (await fetch(url, { headers: { Cookie: cookie } })).text();
     assert.ok(page.includes('<html') && !page.includes(token), 'le jeton ne doit jamais apparaître dans la page');
+    // Script de la page : servi seulement avec la session, jamais de script en ligne autorisé par la CSP.
+    assert.equal((await fetch(`${url}app.js`)).status, 401);
+    const app = await fetch(`${url}app.js`, { headers: { Cookie: cookie } });
+    assert.equal(app.status, 200);
+    assert.match(app.headers.get('content-type'), /javascript/);
+    assert.ok(!(await app.text()).includes(token));
+    assert.doesNotMatch(app.headers.get('content-security-policy'), /script-src[^;]*unsafe-inline/);
     // Cookie seul (formulaire d'un autre site) : refusé ; cookie + en-tête X-FreeTV : accepté.
     assert.equal((await fetch(`${url}api/state`, { headers: { Cookie: cookie } })).status, 401);
     assert.equal((await fetch(`${url}api/state`, { headers: { Cookie: cookie, 'X-FreeTV': '1' } })).status, 200);

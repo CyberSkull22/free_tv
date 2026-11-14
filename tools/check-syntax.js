@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const files = [];
-for (const dir of ['src', 'tools', 'test']) {
+for (const dir of ['src', 'tools', 'test', 'ui']) {
   for (const f of fs.readdirSync(path.join(root, dir))) {
     if (f.endsWith('.js')) files.push(path.join(dir, f));
   }
