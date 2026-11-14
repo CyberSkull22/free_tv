@@ -10,3 +10,6 @@
 #   git config --global user.signingkey %USERPROFILE%\.ssh\freetv_signing.pub
 #   git config --global commit.gpgsign true
 # puis ajouter la clé publique ici, et dans GitHub > Settings > SSH and GPG keys (type « Signing key »).
+
+# Mainteneur (CyberSkull22) — clé ajoutée le 2026-11-14
+162917441+CyberSkull22@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJ6a9PHGS19g3A9gh0+0GisTMQxgNobo+6yACbLrL+X
