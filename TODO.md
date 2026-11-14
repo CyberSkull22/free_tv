@@ -28,7 +28,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] `.\freetv.cmd` puis `FIND TV` / saisir l'IP / `CONNECT`, accepter la fenêtre sur la TV
 - [x] Onglet DEVICE : l'état RAM / stockage est correct
 - [x] Sauvegarde avant le premier changement (`snapshot-2026-11-13T18-51…` et `original-sn_…json`)
-- [ ] **Copier `backups\snapshots\original-sn_10253743543637534B90.json` hors du dossier du projet** (clé USB, autre disque)
+- [x] Copier `backups\snapshots\original-sn_10253743543637534B90.json` hors du PC : dépôt privé séparé `CyberSkull22/free_tv-secrets` (2026-11-14, copie vérifiée)
 - [x] Onglet SECURITY : lancer l'audit, noter la note de départ (73/100, correctif de 2020)
 - [x] Onglet PERF : diagnostic de lenteur, noter les chiffres avant
 - [x] DEBLOAT fait le 2026-11-13 : 17 paquets, niveau MAX (pubs, traceurs, bloatware, Assistant)
@@ -62,7 +62,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] `powershell -ExecutionPolicy Bypass -File setup.ps1 -Launcher` (SDK Android dans `vendor\android-sdk`)
 - [x] `powershell -ExecutionPolicy Bypass -File launcher\build.ps1` → `launcher\build\freetv-launcher.apk`
 - [x] `JAVA_HOME` doit pointer vers `C:\Program Files\OpenJDK` (pas `…\bin`), sinon `d8` échoue dans `build.ps1`
-- [ ] Sauvegarder `launcher\keystore\` (clé de signature) hors du projet : sans elle, impossible de mettre à jour l'APK
+- [x] Sauvegarder `launcher\keystore\` hors du PC : dans `free_tv-secrets` (2026-11-14, copie vérifiée)
 - [x] Launcher 1.3 installé (même clé que la 1.1, réglages gardés), répond à Home
 - [x] Launcher 1.4 installé le 2026-11-14 : accueil dessiné, liste des applis (tuiles), INFOS ET BOURSE vérifiés par capture ; Home sur l'accueil ramène en haut (corrigé : la sélection restait au fond de la liste)
 - [ ] Tester navigation à la télécommande, favoris, applis masquées
@@ -102,13 +102,15 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] CI : `npm run check` + `npm test` (Windows / Linux, Node 18 et 22) et compilation du launcher (`javac` + `d8`)
 - [x] Workflow de release : étiquette `vX.Y.Z` → zip du toolkit + SHA-256 (pas d'APK : chacun signe le sien)
 - [x] Signature des commits : clé SSH `~/.ssh/freetv_signing`, dans `allowed_signers`, Git signe tout automatiquement (2026-11-14)
-- [ ] **Sauvegarder `C:\Users\Eleve\.ssh\freetv_signing`** hors du PC (clé USB, gestionnaire de mots de passe) : sans elle, plus de mise à jour signée
+- [x] Sauvegarder `C:\Users\Eleve\.ssh\freetv_signing` hors du PC : dans `free_tv-secrets` (2026-11-14, copie vérifiée)
+- [ ] Ne jamais rendre `free_tv-secrets` public ; idéalement une 2e copie hors ligne (clé USB) au cas où le compte GitHub serait perdu
 - [ ] Ajouter une phrase de passe à la clé : `ssh-keygen -p -f ~/.ssh/freetv_signing`
 - [ ] Badge « Verified » : GitHub > Settings > SSH and GPG keys > New SSH key, type **Signing Key**, coller `freetv_signing.pub`
 
 ## 9. Sauvegardes et sécurité
 
-- [ ] Copier `backups\snapshots\original-<tv>.json` à un endroit sûr dès qu'il existe (jamais régénérable)
+- [x] Copier `backups\snapshots\original-<tv>.json` à un endroit sûr dès qu'il existe : dans `free_tv-secrets`
+- [ ] Après chaque nouvelle sauvegarde de la TV : recopier `backups\` dans `free_tv-secrets` et pousser (commande dans son README)
 - [ ] Prendre un `freetv backup` avant chaque mise à jour système de la TV
 - [ ] Après chaque mise à jour système : `freetv check`, puis `freetv sync` si ça a dérivé
 - [ ] Fin de session : `Verrouiller ADB` (onglet SECURITY)
