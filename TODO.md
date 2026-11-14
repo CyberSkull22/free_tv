@@ -1,7 +1,9 @@
 # TODO — FREE_TV (côté PC)
 
-État au 2026-11-13 : code complet, 22 tests sur 22 passent, mais **tout est validé contre une TV simulée**
-(`test/mock-adb.js`). Rien n'a encore tourné sur une vraie TV. Cases à cocher : `[x]` fait, `[ ]` à faire.
+État au 2026-11-14 : premier essai sur une vraie TV fait (**TCL UnionTV, Android 9**, correctif 2020-11),
+d'après le journal `backups/`. Les cases ci-dessous ne sont cochées que si une trace le prouve ; ce qui
+ne laisse pas de trace (audit, diagnostic, lecture des applis) reste à cocher à la main.
+Cases à cocher : `[x]` fait, `[ ]` à faire.
 
 ## 1. Préparer le PC
 
@@ -10,33 +12,37 @@
 - [x] Java installé (OpenJDK 21) — utile pour compiler le launcher
 - [x] **Installer ADB** : `powershell -ExecutionPolicy Bypass -File setup.ps1` (fait : `vendor\platform-tools`, v37.0.1)
 - [x] Vérifier qu'`adb version` répond depuis `vendor\` et que la signature Google est acceptée (signature Google LLC valide)
-- [ ] Mettre le PC et la TV sur le même réseau Wi-Fi / Ethernet, noter l'IP de la TV (idéalement réservation DHCP)
+- [x] Mettre le PC et la TV sur le même réseau (connectée en 10.229.123.166 puis 192.168.1.98)
+- [ ] Réserver l'IP de la TV dans la box (DHCP) : elle a déjà changé une fois
 - [ ] Pare-feu Windows : autoriser `adb.exe` en réseau privé si `FIND TV` ne trouve rien
 
 ## 2. Préparer la TV
 
-- [ ] Paramètres > Préférences de l'appareil > À propos > 7 appuis sur « Build »
-- [ ] Options pour les développeurs : activer Débogage USB (et Débogage réseau s'il existe)
-- [ ] Noter la marque / le modèle (Xiaomi, Sony, Philips, TCL, Fire TV, Shield… ou autre : voir § 5)
-- [ ] Vérifier que la TV est bien Android TV / Google TV (Samsung Tizen, LG webOS, Roku, VIDAA = pas d'ADB)
+- [x] Paramètres > Préférences de l'appareil > À propos > 7 appuis sur « Build »
+- [x] Options pour les développeurs : activer Débogage USB (et Débogage réseau s'il existe)
+- [x] Noter la marque / le modèle : **TCL UnionTV**, Android TV 9
+- [x] Vérifier que la TV est bien Android TV / Google TV
 
 ## 3. Premier essai sur une vraie TV (priorité)
 
-- [ ] `.\freetv.cmd` puis `FIND TV` / saisir l'IP / `CONNECT`, accepter la fenêtre sur la TV
-- [ ] Onglet DEVICE : l'état RAM / stockage est correct
-- [ ] **`.\freetv.cmd backup avant-premier-test`** et copier le fichier hors du dossier du projet (clé USB, autre disque)
-- [ ] Onglet SECURITY : lancer l'audit, noter la note de départ
-- [ ] Onglet PERF : diagnostic de lenteur, noter les chiffres avant
-- [ ] DEBLOAT profil **LIGHT** d'abord, redémarrer la TV, vérifier que tout marche (touche Home, HDMI, réglages)
-- [ ] Passer à BALANCED seulement si LIGHT est propre, MAX en dernier
-- [ ] Tester `UNDO` : restaurer un changement et vérifier le retour à l'état précédent
-- [ ] `.\freetv.cmd check` après redémarrage : aucune dérive inattendue
+- [x] `.\freetv.cmd` puis `FIND TV` / saisir l'IP / `CONNECT`, accepter la fenêtre sur la TV
+- [x] Onglet DEVICE : l'état RAM / stockage est correct
+- [x] Sauvegarde avant le premier changement (`snapshot-2026-11-13T18-51…` et `original-sn_…json`)
+- [ ] **Copier `backups\snapshots\original-sn_10253743543637534B90.json` hors du dossier du projet** (clé USB, autre disque)
+- [x] Onglet SECURITY : lancer l'audit, noter la note de départ (73/100, correctif de 2020)
+- [x] Onglet PERF : diagnostic de lenteur, noter les chiffres avant
+- [x] DEBLOAT fait le 2026-11-13 : 17 paquets, niveau MAX (pubs, traceurs, bloatware, Assistant)
+- [ ] Vérifier à la main que tout marche après redémarrage (touche Home, HDMI, réglages)
+- [x] Tester `UNDO` : `com.tcl.usercenter` désactivé puis restauré le 2026-11-14
+- [x] `check` / `sync` : la TV correspond à la sauvegarde (rapports dans `backups/reports/`)
+- [x] Les sauvegardes suivent la TV par numéro de série, plus par IP (`original-sn_…json`)
 - [ ] Noter tout paquet mal classé (désactivé à tort, ou pub qui reste) pour corriger `data/packages.json`
 
 ## 4. Streaming et DNS (à confirmer en vrai)
 
 - [ ] `.\freetv.cmd streaming` : Netflix, Deezer, Spotify, Prime, Disney+, YouTube s'ouvrent et lisent
-- [ ] Activer le DNS anti-pub (AdGuard / Mullvad) et revérifier la lecture dans chaque appli
+- [x] Activer le DNS anti-pub (AdGuard testé : serveurs de streaming joignables) et revérifier la lecture dans chaque appli
+  (essai du 2026-11-14 : DNS activé, streaming OK, puis annulé à la main par `restore` pour tester UNDO ; pas l'annulation automatique)
 - [ ] Confirmer que l'annulation automatique du DNS se déclenche bien si une appli est bloquée
 - [ ] Tester la DRM / la région (Netflix en HD, Disney+) : le ping ne le prouve pas, seul un vrai test le dit
 - [ ] Régler à la télécommande ce que l'ADB ne peut pas : identifiant publicitaire, diagnostics Google (liste dans PRIVACY)
@@ -53,14 +59,16 @@
 
 ## 6. Launcher FREE_TV (TV)
 
-- [ ] `powershell -ExecutionPolicy Bypass -File setup.ps1 -Launcher` (SDK Android minimal, ~250 Mo, absent pour l'instant)
-- [ ] `powershell -ExecutionPolicy Bypass -File launcher\build.ps1` → `launcher\build\freetv-launcher.apk`
+- [x] `powershell -ExecutionPolicy Bypass -File setup.ps1 -Launcher` (SDK Android dans `vendor\android-sdk`)
+- [x] `powershell -ExecutionPolicy Bypass -File launcher\build.ps1` → `launcher\build\freetv-launcher.apk`
+- [x] `JAVA_HOME` doit pointer vers `C:\Program Files\OpenJDK` (pas `…\bin`), sinon `d8` échoue dans `build.ps1`
 - [ ] Sauvegarder `launcher\keystore\` (clé de signature) hors du projet : sans elle, impossible de mettre à jour l'APK
-- [ ] APPS > « Installer le launcher », tester navigation à la télécommande, favoris, applis masquées
-- [ ] Désactiver l'accueil d'origine (DEBLOAT, catégorie `launcher`) et vérifier que la touche Home mène au launcher FREE_TV
+- [x] Launcher 1.3 installé (même clé que la 1.1, réglages gardés), répond à Home
+- [ ] Tester navigation à la télécommande, favoris, applis masquées
+- [x] Accueil d'origine (`com.google.android.tvlauncher`) désactivé, la touche Home mène au launcher FREE_TV
 - [ ] Vérifier l'annulation automatique si Home ne mène plus nulle part
 - [ ] Vérifier sur plusieurs tailles d'écran / résolutions (1080p, 4K)
-- [ ] **Launcher 1.1 (écrit le 2026-11-13, jamais compilé)** : compiler, corriger, puis valider écran par écran :
+- [ ] **Launcher 1.1 / 1.2 (compilé, pas encore validé à l'écran)** : valider écran par écran :
   recherche, tri / déplacement, panneau rapide (touche ROUGE), ENTREES / HDMI, REGLAGES ANDROID (quelles lignes
   sont « INDISPONIBLE » sur cette marque ?), INFOS SYSTEME, VIE PRIVEE, FICHIERS USB, installation d'un APK par clé USB,
   économiseur (launcher et système), code PIN / mode enfant, mode sans échec (provoquer 3 plantages)
@@ -70,24 +78,30 @@
 ## 7. Design (monochrome « hacker », style Flipper Zero / BlackArch)
 
 - [x] Design retenu pour l'accueil TV : n°05 « Brutalist web » (`design-lab/home.html`)
-- [x] Les 20 designs de `design-lab/home.html` au choix dans le launcher 1.2 (`Home.java`, réglage DESIGN DE L'ACCUEIL) : compilé le 2026-11-13
+- [x] Les 20 designs de `design-lab/home.html` au choix dans le launcher 1.2 (réglage DESIGN DE L'ACCUEIL) : compilé le 2026-11-13
+- [x] Un fichier par design (`Design01.java` … `Design20.java`, outils communs dans `Design.java`) : 2026-11-14
 - [ ] Vérifier les 20 designs à l'écran sur la TV (capture `adb exec-out screencap -p` de chacun) et corriger les écarts avec la maquette
-- [x] Reporté dans le launcher : `MainActivity` / `SettingsActivity` / `Feeds` / `Cfg` / `Ticker` (écrit le 2026-11-13, **jamais compilé** : pas de SDK Android ici)
-- [ ] Compiler (`setup.ps1 -Launcher` puis `launcher\build.ps1`) et corriger les éventuelles erreurs
+- [x] Reporté dans le launcher : `MainActivity` / `SettingsActivity` / `Feeds` / `Cfg` / `Ticker`
+- [x] Compilé (`javac` + `d8` OK le 2026-11-14) ; la CI le recompile à chaque push
 - [ ] Tester sur la TV : bandeaux (INTERNET = OUI), paramètres à la télécommande, favoris (appui long), thème clair, 12 h
 - [ ] Vérifier le flux ProPublica et l'endpoint Yahoo Finance depuis la TV ; remplacer Yahoo s'il casse (Stooq bloque les clients non-navigateur : testé, inutilisable)
 - [ ] Reporter le style retenu dans `ui/index.html` (tableau de bord PC)
-- [ ] Décider du sort de `design-lab/` : l'ajouter à git (il est « untracked ») ou le laisser hors dépôt
+- [x] `design-lab/` est dans le dépôt (maquettes de référence des 20 designs)
 - [ ] Contrainte : strictement noir et blanc, monospace, bordures franches, ni dégradés ni coins arrondis, rien de style Apple
 
 ## 8. Git et GitHub
 
 - [x] Deux commits locaux sur `main`
 - [ ] **Pousser `main` vers `origin`** (`https://github.com/CyberSkull22/free_tv.git`) : rien n'y est encore, `freetv update` ne peut donc rien récupérer
-- [ ] Décider quoi faire de `design-lab/` avant le commit (voir § 7)
+- [x] `design-lab/` ajouté au dépôt
 - [x] Vérifier que `backups/`, `vendor/`, `launcher/keystore/` restent bien hors dépôt (`.gitignore` OK)
 - [ ] Tester `.\freetv.cmd update` une fois le dépôt poussé
-- [ ] Ajouter une CI simple (`npm test` sur GitHub Actions)
+- [x] CI : `npm run check` + `npm test` (Windows / Linux, Node 18 et 22) et compilation du launcher (`javac` + `d8`)
+- [x] Workflow de release : étiquette `vX.Y.Z` → zip du toolkit + SHA-256 (pas d'APK : chacun signe le sien)
+- [x] Signature des commits : clé SSH `~/.ssh/freetv_signing`, dans `allowed_signers`, Git signe tout automatiquement (2026-11-14)
+- [ ] **Sauvegarder `C:\Users\Eleve\.ssh\freetv_signing`** hors du PC (clé USB, gestionnaire de mots de passe) : sans elle, plus de mise à jour signée
+- [ ] Ajouter une phrase de passe à la clé : `ssh-keygen -p -f ~/.ssh/freetv_signing`
+- [ ] Badge « Verified » : GitHub > Settings > SSH and GPG keys > New SSH key, type **Signing Key**, coller `freetv_signing.pub`
 
 ## 9. Sauvegardes et sécurité
 
@@ -101,7 +115,11 @@
 
 - [ ] Tests d'intégration contre un vrai ADB (émulateur Android TV) en plus du faux ADB
 - [ ] Appairage Google TV (Wi-Fi) : confirmer le flux complet sur un vrai appareil
-- [ ] Couvrir d'autres cas dans `test/freetv.test.js` : paquets de marque inconnue, TV qui se déconnecte en cours d'opération
+- [x] Garde-fous sur les données (`test/data.test.js`) et cohérence du tableau de bord (`test/ui.test.js`)
+- [x] README en anglais (`README.en.md`)
+- [x] Tests découpés par domaine (`test/device`, `debloat`, `tweaks`, `snapshot`, `server` + `helpers.js` commun)
+- [ ] Ajouter une note aux 10 paquets « caution » / « expert » qui n'en ont pas dans `data/packages.json` (ex. `com.tcl.guard`, `org.droidtv.nettv`)
+- [ ] Couvrir d'autres cas dans les tests : paquets de marque inconnue, TV qui se déconnecte en cours d'opération
 - [ ] Faire du dossier un lanceur plus simple (raccourci bureau pour `freetv.cmd`)
 - [ ] Compléter la section « Limites connues » du README avec ce qu'on apprend sur la vraie TV
 

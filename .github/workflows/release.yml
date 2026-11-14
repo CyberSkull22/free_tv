@@ -1,0 +1,45 @@
+name: release
+
+# Publie une release GitHub quand une étiquette vX.Y.Z est poussée :
+#   git tag -s v1.2.0 -m "FREE_TV 1.2.0" && git push origin v1.2.0
+# Contenu : le toolkit (zip du dépôt à cette étiquette) et son SHA-256.
+# Pas d'APK : le launcher est signé par la clé de chaque utilisateur (launcher/build.ps1),
+# une clé partagée en CI permettrait à quiconque la vole de pousser une mise à jour sur toutes les TV.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # créer la release, rien d'autre
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm test
+      - name: Archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="free_tv-${GITHUB_REF_NAME}"
+          git archive --format=zip --prefix="${name}/" -o "${name}.zip" "${GITHUB_REF_NAME}"
+          sha256sum "${name}.zip" > "${name}.zip.sha256"
+          cat "${name}.zip.sha256"
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name="free_tv-${GITHUB_REF_NAME}"
+          gh release create "${GITHUB_REF_NAME}" "${name}.zip" "${name}.zip.sha256" \
+            --repo "${GITHUB_REPOSITORY}" --title "FREE_TV ${GITHUB_REF_NAME}" --generate-notes --verify-tag

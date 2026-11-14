@@ -23,7 +23,8 @@
   "scripts": {
     "start": "node src/cli.js ui",
     "demo": "node test/demo.js",
-    "test": "node --test test/freetv.test.js",
+    "test": "node --test test/device.test.js test/debloat.test.js test/tweaks.test.js test/snapshot.test.js test/server.test.js test/data.test.js test/ui.test.js",
+    "check": "node tools/check-syntax.js",
     "help": "node src/cli.js help",
     "lists": "node tools/import-cleanyourtv.js --fetch"
   },

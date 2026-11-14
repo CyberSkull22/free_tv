@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/CyberSkull22/free_tv/actions/workflows/test.yml/badge.svg)](https://github.com/CyberSkull22/free_tv/actions/workflows/test.yml)
 
+*English: [README.en.md](README.en.md)*
+
 Toolkit pour reprendre la main sur une Android TV / Google TV : moins de pubs et de traceurs,
 une TV plus rapide, un audit de sécurité, et un accès direct à toutes tes applis Android.
 Tout passe par ADB en Wi-Fi : pas de root, pas de câble, rien de désinstallé, tout est annulable.
@@ -143,7 +145,8 @@ Bureau 1-bit 1984, Menu RPG, HUD sci-fi, Tableur, Un seul prompt, Kanban, Affich
 Dossier classifié, Tableau des départs, Radar-horloge, plus l'accueil CLASSIQUE à tuiles et icônes.
 Chaque design montre l'heure, la date, 8 favoris (complétés par les applis récentes), les infos et la
 bourse ; flèches pour choisir, OK pour lancer, flèche Bas depuis la dernière ligne pour la liste complète
-des applis. Les designs sont dessinés en code (`Home.java`, toile 960 × 540 mise à l'échelle), avec les
+des applis. Les designs sont dessinés en code (un fichier par design, `Design01.java` à `Design20.java`,
+outils communs dans `Design.java`, toile 960 × 540 mise à l'échelle), avec les
 polices système d'Android : pas de polices téléchargées, donc un rendu proche mais pas identique à la maquette.
 Le thème CLAIR inverse les designs sombres, SOMBRE inverse les designs clairs, OLED atténue le blanc.
 Quelques fichiers Java, aucune dépendance.
@@ -236,10 +239,14 @@ le nettoyage, réinstaller le launcher.
 ## Tests
 
 ```powershell
-npm test
+npm run check   # syntaxe de tous les fichiers JavaScript
+npm test        # tests du toolkit, des données et du tableau de bord
 ```
 
 Les tests tournent contre un faux ADB (`test/mock-adb.js`) : aucune TV requise.
+`test/data.test.js` empêche qu'une erreur dans `data/*.json` propose un composant vital ;
+`test/ui.test.js` vérifie que le tableau de bord se compile et n'appelle que des routes qui existent.
+La CI compile aussi le launcher (`javac` + `d8`, sans signature).
 
 ## Avertissement
 

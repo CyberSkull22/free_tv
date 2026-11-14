@@ -24,4 +24,27 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
+      - run: npm run check
       - run: npm test
+
+  # Le launcher n'a pas de tests : on vérifie au moins qu'il compile (javac + d8), comme launcher/build.ps1.
+  # Pas de signature ici : la clé reste sur la machine de l'utilisateur.
+  launcher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: javac + d8
+        shell: bash
+        run: |
+          set -euo pipefail
+          plat=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "SDK : $plat / $bt"
+          mkdir -p build/classes
+          javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 \
+            -bootclasspath "$plat/android.jar" -d build/classes $(find launcher/src -name '*.java')
+          jar cf build/classes.jar -C build/classes .
+          "$bt/d8" --release --lib "$plat/android.jar" --min-api 21 --output build build/classes.jar
+          ls -l build/classes.dex
