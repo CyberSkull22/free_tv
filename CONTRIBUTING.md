@@ -14,7 +14,7 @@ node src/cli.js help
 ```
 
 Aucun `npm install` : le projet n'a **aucune dépendance**, et doit le rester (sécurité, audit facile).
-Pour piloter une vraie TV, il faut ADB : `setup.ps1` sous Windows, ou `adb` dans le `PATH` (ou `FREETV_ADB`).
+Pour piloter une vraie TV, il faut ADB : `setup.ps1` sous Windows, ou `FREETV_ADB=<chemin vers adb>`, ou `FREETV_ADB_FROM_PATH=1` pour prendre celui du `PATH` (désactivé par défaut : un faux `adb` placé dans le `PATH` serait lancé sans contrôle).
 
 ## Où est quoi
 

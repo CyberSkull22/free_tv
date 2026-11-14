@@ -14,10 +14,16 @@ import java.security.SecureRandom;
 /**
  * Code PIN local (4 à 8 chiffres), stocké haché + salé (SHA-256). Une saisie correcte vaut 5 minutes.
  * Ce n'est pas un coffre-fort : c'est un verrou contre les enfants, pas contre quelqu'un qui a ADB.
+ * Anti-essais : après {@link #FREE_TRIES} erreurs, attente de 30 s doublée à chaque nouvelle erreur
+ * (1 h au plus). Le compteur est enregistré : redémarrer la TV ne remet pas les essais à zéro.
  */
 final class Pin {
 
     private static long okUntil;
+
+    static final int FREE_TRIES = 5;
+    private static final long BASE_WAIT = 30000L;
+    private static final long MAX_WAIT = 60 * 60000L;
 
     private Pin() {
     }
@@ -40,18 +46,35 @@ final class Pin {
             ok.run();
             return;
         }
+        long wait = waitLeft(cfg);
+        if (wait > 0) {
+            Ui.toast(a, "TROP D'ESSAIS : REESSAIE DANS " + ((wait + 999) / 1000) + " S");
+            if (cancel != null) {
+                cancel.run();
+            }
+            return;
+        }
         final EditText in = field(a);
         AlertDialog d = new AlertDialog.Builder(a)
             .setTitle("CODE PIN")
             .setView(in)
             .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface x, int w) {
-                    if (matches(cfg, in.getText().toString())) {
+                    if (waitLeft(cfg) > 0) {
+                        Ui.toast(a, "TROP D'ESSAIS");
+                        if (cancel != null) {
+                            cancel.run();
+                        }
+                    } else if (matches(cfg, in.getText().toString())) {
+                        cfg.prefs().edit().remove("pinFails").remove("pinLockUntil").apply();
                         okUntil = SystemClock.elapsedRealtime() + 5 * 60000L;
                         ok.run();
                     } else {
-                        Diag.log(a, "PIN FAUX");
-                        Ui.toast(a, "CODE FAUX");
+                        int fails = failed(cfg);
+                        Diag.log(a, "PIN FAUX (" + fails + ")");
+                        Ui.toast(a, fails >= FREE_TRIES
+                            ? "CODE FAUX : ATTENDS " + (delay(fails) / 1000) + " S"
+                            : "CODE FAUX (" + (FREE_TRIES - fails) + " ESSAI(S) AVANT ATTENTE)");
                         if (cancel != null) {
                             cancel.run();
                         }
@@ -88,7 +111,8 @@ final class Pin {
                         @Override public void onClick(DialogInterface x, int w) {
                             String pin = in.getText().toString().trim();
                             if (pin.isEmpty()) {
-                                cfg.prefs().edit().remove("pinHash").remove("pinSalt").apply();
+                                cfg.prefs().edit().remove("pinHash").remove("pinSalt")
+                                    .remove("pinFails").remove("pinLockUntil").apply();
                                 Ui.toast(a, "CODE PIN RETIRE");
                             } else if (!pin.matches("[0-9]{4,8}")) {
                                 Ui.toast(a, "4 A 8 CHIFFRES");
@@ -122,7 +146,45 @@ final class Pin {
 
     private static boolean matches(Cfg cfg, String pin) {
         String salt = cfg.prefs().getString("pinSalt", "");
-        return hash(salt, pin.trim()).equals(cfg.prefs().getString("pinHash", "-"));
+        byte[] given = hash(salt, pin.trim()).getBytes(Charset.forName("UTF-8"));
+        byte[] stored = cfg.prefs().getString("pinHash", "-").getBytes(Charset.forName("UTF-8"));
+        return MessageDigest.isEqual(given, stored);
+    }
+
+    /** Attente imposée après n erreurs : 0 jusqu'à FREE_TRIES, puis 30 s, 1 min, 2 min… (1 h max). */
+    static long delay(int fails) {
+        if (fails < FREE_TRIES) {
+            return 0;
+        }
+        int n = Math.min(fails - FREE_TRIES, 10);
+        return Math.min(BASE_WAIT << n, MAX_WAIT);
+    }
+
+    /** Enregistre une erreur et renvoie le nombre total d'erreurs consécutives. */
+    private static int failed(Cfg cfg) {
+        int fails = cfg.prefs().getInt("pinFails", 0) + 1;
+        long until = SystemClock.elapsedRealtime() + delay(fails);
+        cfg.prefs().edit().putInt("pinFails", fails).putLong("pinLockUntil", until).commit();
+        return fails;
+    }
+
+    /**
+     * Temps d'attente restant (ms). L'horloge utilisée repart de zéro au démarrage : si l'échéance
+     * enregistrée est plus loin que l'attente due, la TV a redémarré et l'attente complète reprend.
+     */
+    private static long waitLeft(Cfg cfg) {
+        int fails = cfg.prefs().getInt("pinFails", 0);
+        long d = delay(fails);
+        if (d == 0) {
+            return 0;
+        }
+        long now = SystemClock.elapsedRealtime();
+        long until = cfg.prefs().getLong("pinLockUntil", 0);
+        if (until - now > d) {
+            until = now + d;
+            cfg.prefs().edit().putLong("pinLockUntil", until).apply();
+        }
+        return Math.max(0, until - now);
     }
 
     static String hash(String salt, String pin) {

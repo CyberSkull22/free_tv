@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="t" content="__TOKEN__">
 <title>FREE_TV</title>
 <style>
 :root { --bg:#000; --fg:#fff; --dim:#8c8c8c; --faint:#2b2b2b; --u:8px;
@@ -161,7 +160,6 @@ footer .bar button:hover, footer .bar button:focus-visible { color: var(--fg); }
 
 <script>
 'use strict';
-const TOKEN = document.querySelector('meta[name=t]').content;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gb = (kb) => (kb / 1048576).toFixed(1);
@@ -182,7 +180,7 @@ async function api(path, body) {
   try {
     const r = await fetch(path, {
       method: body ? 'POST' : 'GET',
-      headers: { 'X-FreeTV-Token': TOKEN, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-FreeTV': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
     const j = await r.json();
@@ -527,7 +525,7 @@ const VIEWS = {
     const snap = async () => {
       try {
         busy(1);
-        const r = await fetch('/api/screenshot', { headers: { 'X-FreeTV-Token': TOKEN } });
+        const r = await fetch('/api/screenshot', { headers: { 'X-FreeTV': '1' } });
         if (!r.ok) throw new Error((await r.json()).error);
         const img = $('#shot'); if (!img) return;
         if (img.src) URL.revokeObjectURL(img.src);

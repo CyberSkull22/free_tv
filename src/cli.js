@@ -75,8 +75,8 @@ const COMMANDS = {
     flags: { all: { type: 'bool', desc: 'annule tout ce qui est encore actif' } } },
   updates: { group: 'sauvegarde', args: '', desc: 'les mises à jour de la TV sont-elles possibles ?',
     flags: { allow: { type: 'bool', desc: 'réactive les services de mise à jour coupés' } } },
-  update: { group: 'base', args: '', desc: 'met à jour FREE_TV lui-même (git pull --ff-only)',
-    flags: { check: { type: 'bool', desc: 'vérifie seulement' } } },
+  update: { group: 'base', args: '', desc: 'met à jour FREE_TV lui-même (git pull --ff-only, commit signé exigé)',
+    flags: { check: { type: 'bool', desc: 'vérifie seulement' }, 'allow-unsigned': { type: 'bool', desc: 'accepter un commit distant non signé (déconseillé)' } } },
   lock: { group: 'base', args: '', desc: 'coupe le débogage ADB (fin de session)' },
   help: { group: 'base', args: '[commande]', desc: 'aide générale ou d\'une commande' },
   version: { group: 'base', args: '', desc: 'affiche la version' },
@@ -221,10 +221,10 @@ const commands = {
     const { start } = require('./server');
     const port = Number(o.port ?? process.env.FREETV_PORT ?? 7878);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`Port invalide : ${o.port}`);
-    const { url } = await start(port);
+    const { openUrl } = await start(port);
     console.log(BANNER);
-    console.log(`\n  Tableau de bord : ${INV(` ${url} `)}\n  ${DIM('Accessible uniquement depuis ce PC. Ctrl+C pour arrêter.')}\n`);
-    if (!o['no-open'] && process.platform === 'win32') execFile('cmd', ['/c', 'start', '', url], { windowsHide: true });
+    console.log(`\n  Tableau de bord : ${INV(` ${openUrl} `)}\n  ${DIM('Lien personnel, accessible uniquement depuis ce PC : ne le partage pas. Ctrl+C pour arrêter.')}\n`);
+    if (!o['no-open'] && process.platform === 'win32') execFile('cmd', ['/c', 'start', '', openUrl], { windowsHide: true });
   },
   async find() {
     console.log('  Scan du réseau local…');
@@ -427,7 +427,7 @@ const commands = {
     }
   },
   async update(args, o) {
-    const r = await selfupdate.run({ checkOnly: Boolean(o.check) });
+    const r = await selfupdate.run({ checkOnly: Boolean(o.check), allowUnsigned: Boolean(o['allow-unsigned']) });
     console.log(`  ${r.ok ? MARK.ok : MARK.bad} ${r.message}`);
     if (!r.ok) process.exitCode = 1;
   },

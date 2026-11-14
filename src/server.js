@@ -2,6 +2,11 @@
 // Tableau de bord local. N'écoute que sur 127.0.0.1, exige un jeton aléatoire par session
 // et vérifie l'en-tête Host (anti DNS-rebinding) : aucune autre machine ni aucun site web
 // ouvert dans ton navigateur ne peut piloter la TV à travers lui.
+//
+// Le jeton n'est jamais écrit dans la page : il n'existe que dans le lien ouvert au lancement
+// (/?t=<jeton>), échangé aussitôt contre un cookie HttpOnly + SameSite=Strict. Un autre programme
+// du PC qui ferait un simple GET / ne récupère plus rien. L'API exige en plus l'en-tête X-FreeTV,
+// qu'un formulaire venu d'un autre site ne peut pas ajouter.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -123,13 +128,26 @@ function readBody(req) {
   });
 }
 
+function cookieValue(header, name) {
+  for (const part of String(header || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return '';
+}
+
 function start(port = 7878) {
   const token = crypto.randomBytes(24).toString('hex');
-  const send = (res, code, body, type = 'application/json; charset=utf-8') => {
+  const same = (given) => {
+    const g = String(given || '');
+    return g.length === token.length && crypto.timingSafeEqual(Buffer.from(g), Buffer.from(token));
+  };
+  const send = (res, code, body, type = 'application/json; charset=utf-8', extra = {}) => {
     res.writeHead(code, {
       'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+      ...extra,
     });
     res.end(Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body));
   };
@@ -139,14 +157,25 @@ function start(port = 7878) {
     const hostOk = [`127.0.0.1:${actualPort}`, `localhost:${actualPort}`].includes(req.headers.host);
     if (!hostOk) return send(res, 403, { ok: false, error: 'Hôte refusé.' });
     const url = new URL(req.url, 'http://127.0.0.1');
+    const cookieName = `freetv_${actualPort}`; // un cookie par port : la démo (7879) ne se mélange pas au vrai (7878)
+    const cookieOk = same(cookieValue(req.headers.cookie, cookieName));
 
     if (req.method === 'GET' && url.pathname === '/') {
-      const html = fs.readFileSync(path.join(adb.ROOT, 'ui', 'index.html'), 'utf8').replace('__TOKEN__', token);
+      if (url.searchParams.has('t')) {
+        if (!same(url.searchParams.get('t'))) return send(res, 401, 'Lien périmé : utilise celui affiché par « freetv ui ».', 'text/plain; charset=utf-8');
+        // Échange le jeton contre le cookie, puis le retire de la barre d'adresse et de l'historique.
+        return send(res, 303, '', 'text/plain; charset=utf-8', {
+          'Set-Cookie': `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/`,
+          Location: '/',
+        });
+      }
+      if (!cookieOk) return send(res, 401, 'Session absente : ouvre le lien affiché dans le terminal par « freetv ui ».', 'text/plain; charset=utf-8');
+      const html = fs.readFileSync(path.join(adb.ROOT, 'ui', 'index.html'), 'utf8');
       return send(res, 200, html, 'text/html; charset=utf-8');
     }
     if (!url.pathname.startsWith('/api/')) return send(res, 404, { ok: false, error: 'Introuvable.' });
-    const given = String(req.headers['x-freetv-token'] || '');
-    const valid = given.length === token.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token));
+    // Scripts : en-tête X-FreeTV-Token. Navigateur : cookie + en-tête X-FreeTV (anti-CSRF).
+    const valid = same(req.headers['x-freetv-token']) || (cookieOk && req.headers['x-freetv'] === '1');
     if (!valid) return send(res, 401, { ok: false, error: 'Jeton invalide.' });
 
     try {
@@ -164,7 +193,10 @@ function start(port = 7878) {
 
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve({ server, token, url: `http://127.0.0.1:${server.address().port}/` }));
+    server.listen(port, '127.0.0.1', () => {
+      const url = `http://127.0.0.1:${server.address().port}/`;
+      resolve({ server, token, url, openUrl: `${url}?t=${token}` });
+    });
   });
 }
 

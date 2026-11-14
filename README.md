@@ -20,7 +20,7 @@ Sur la TV : Paramètres > Préférences de l'appareil > À propos > 7 appuis sur
 Options pour les développeurs > Débogage USB (et Débogage réseau s'il existe). Dans le tableau
 de bord : `FIND TV` ou saisis l'IP, `CONNECT`, puis accepte la fenêtre sur la TV.
 
-Pour essayer sans TV : `node test/demo.js` (TV simulée, http://127.0.0.1:7879).
+Pour essayer sans TV : `node test/demo.js` (TV simulée, ouvre le lien `http://127.0.0.1:7879/?t=…` affiché).
 
 ## Les onglets
 
@@ -91,8 +91,10 @@ remplacé : `freetv check` le montre (et signale le changement de firmware depui
 `freetv sync` réapplique ton nettoyage et écrit un rapport avant / après dans `backups/reports/`. Pour installer un firmware
 alors que l'updater est coupé : `updates --allow`, mise à jour, redémarrage, puis `sync`.
 
-**Mises à jour de FREE_TV.** `freetv update` fait un `git pull --ff-only` (refusé s'il y a des
-modifications locales) et récupère aussi les nouvelles listes de paquets. `setup.ps1 -Update`
+**Mises à jour de FREE_TV.** `freetv update` récupère le code et les nouvelles listes de paquets
+(avance rapide seulement, refusé s'il y a des modifications locales). Le dernier commit distant doit
+être signé par une clé listée dans `allowed_signers` (ou du trousseau GPG local) : un dépôt piraté ne
+peut pas pousser de code chez toi. `--allow-unsigned` passe outre, à tes risques. `setup.ps1 -Update`
 remplace ADB par la dernière version, après vérification de la signature Google.
 
 ## Listes communautaires (CleanYourTV)
@@ -195,10 +197,15 @@ est installé.
   Si elle échoue, rien n'est envoyé à la TV.
 - **Garde-fous souples** : applis de streaming et services de mise à jour ne se désactivent qu'avec
   une confirmation explicite, jamais via un profil.
-- **Tableau de bord** : écoute uniquement sur 127.0.0.1, jeton aléatoire par session, en-tête
-  Host vérifié. Les commandes partent en tableau d'arguments, les noms de paquets sont validés.
-- **ADB** : `setup.ps1` n'accepte `adb.exe` que si sa signature Google est valide. Pense à
-  `Verrouiller ADB` (onglet SECURITY) en fin de session.
+- **Tableau de bord** : écoute uniquement sur 127.0.0.1, en-tête Host vérifié. Le jeton aléatoire
+  n'existe que dans le lien ouvert au lancement, échangé contre un cookie `HttpOnly` / `SameSite=Strict` :
+  il n'apparaît jamais dans la page. Les commandes partent en tableau d'arguments, les noms de paquets sont validés.
+- **ADB** : `setup.ps1` n'accepte `adb.exe` que s'il est signé par Google LLC (nom exact vérifié).
+  FREE_TV n'utilise que cet adb (ou `FREETV_ADB`), jamais un `adb` trouvé dans le `PATH` sans
+  `FREETV_ADB_FROM_PATH=1`. Pense à `Verrouiller ADB` (onglet SECURITY) en fin de session, et protège
+  `%USERPROFILE%\.android\adbkey` : ce fichier vaut autorisation sur ta TV.
+- **PIN du launcher** : 5 essais, puis attente de 30 s doublée à chaque erreur (1 h max), même après redémarrage.
+- **CI** : actions GitHub épinglées par commit, jeton en lecture seule.
 
 En dernier recours, Paramètres > Applis sur la TV permet de réactiver un paquet à la
 télécommande, et une réinitialisation d'usine remet tout à zéro.

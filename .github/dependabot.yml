@@ -1,0 +1,7 @@
+# Garde à jour les actions épinglées par commit dans .github/workflows/.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

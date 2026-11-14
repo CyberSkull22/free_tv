@@ -14,6 +14,13 @@ const SERIAL_RE = /^[A-Za-z0-9._:\-]{1,128}$/;
 
 class AdbError extends Error {}
 
+/**
+ * Binaire adb à utiliser, dans cet ordre :
+ *   1. FREETV_ADB : choix explicite de l'utilisateur (ou faux adb des tests) ;
+ *   2. vendor\ : installé par setup.ps1, signature Google vérifiée ;
+ *   3. le PATH, seulement si FREETV_ADB_FROM_PATH=1. Sinon un « adb.exe » déposé par un autre
+ *      programme dans un dossier du PATH serait lancé à chaque action sans aucun contrôle.
+ */
 function findAdb() {
   const exe = process.platform === 'win32' ? 'adb.exe' : 'adb';
   const cands = [
@@ -21,18 +28,20 @@ function findAdb() {
     path.join(ROOT, 'vendor', 'platform-tools', exe),
     path.join(ROOT, 'vendor', 'android-sdk', 'platform-tools', exe),
   ];
-  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
-    if (dir) cands.push(path.join(dir, exe));
+  if (process.env.FREETV_ADB_FROM_PATH === '1') {
+    for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+      if (dir && path.isAbsolute(dir)) cands.push(path.join(dir, exe));
+    }
   }
   for (const c of cands) {
-    try { if (c && fs.statSync(c).isFile()) return c; } catch { /* suivant */ }
+    try { if (c && path.isAbsolute(c) && fs.statSync(c).isFile()) return c; } catch { /* suivant */ }
   }
   return null;
 }
 
 function exec(args, opts = {}) {
   const adb = findAdb();
-  if (!adb) throw new AdbError('ADB introuvable. Lance d\'abord setup.ps1 (installe les platform-tools officiels).');
+  if (!adb) throw new AdbError('ADB introuvable. Lance d\'abord setup.ps1 (installe les platform-tools officiels et vérifie leur signature). Pour prendre l\'adb du PATH : FREETV_ADB_FROM_PATH=1.');
   const isJs = adb.endsWith('.js'); // faux adb des tests
   const file = isJs ? process.execPath : adb;
   const argv = isJs ? [adb, ...args] : args;

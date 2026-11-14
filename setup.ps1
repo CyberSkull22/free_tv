@@ -26,6 +26,16 @@ function Get-Zip {
     }
 }
 
+# Signature exacte : chaine de confiance valide ET certificat au nom de l'entreprise Google LLC.
+# Un simple test « contient Google » laisserait passer un certificat « Not Google Ltd ».
+function Test-GoogleSigned {
+    param([string]$File)
+    $sig = Get-AuthenticodeSignature $File
+    if ($sig.Status -ne 'Valid' -or -not $sig.SignerCertificate) { return $false }
+    $parts = $sig.SignerCertificate.Subject -split ',\s*'
+    return ($parts -ccontains 'CN=Google LLC') -and ($parts -ccontains 'O=Google LLC') -and ($parts -ccontains 'C=US')
+}
+
 $adb = Join-Path $vendor 'platform-tools\adb.exe'
 if ($Update -and (Test-Path $adb)) {
     Write-Host '[ADB] recherche de mise a jour...'
@@ -33,8 +43,8 @@ if ($Update -and (Test-Path $adb)) {
     if (Test-Path $new) { Remove-Item -Recurse -Force $new }
     Get-Zip 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' $new
     $newAdb = Join-Path $new 'platform-tools\adb.exe'
-    $nsig = Get-AuthenticodeSignature $newAdb
-    if ($nsig.Status -ne 'Valid' -or $nsig.SignerCertificate.Subject -notmatch 'Google') {
+    if (-not (Test-GoogleSigned $newAdb)) {
+        $nsig = Get-AuthenticodeSignature $newAdb
         Remove-Item -Recurse -Force $new
         throw "Le nouvel adb.exe n'a pas une signature Google valide ($($nsig.Status)). Rien n'a ete remplace."
     }
@@ -51,7 +61,7 @@ if (Test-Path $adb) {
     Get-Zip 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' $vendor
 }
 $sig = Get-AuthenticodeSignature $adb
-if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Google') {
+if (-not (Test-GoogleSigned $adb)) {
     Remove-Item -Recurse -Force (Join-Path $vendor 'platform-tools')
     throw "adb.exe n'a pas une signature Google valide ($($sig.Status)). Fichiers supprimes par securite."
 }

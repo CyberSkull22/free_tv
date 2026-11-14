@@ -378,9 +378,22 @@ test('serveur : jeton obligatoire, hôte vérifié, API fonctionnelle', async ()
     assert.equal(noToken.status, 401);
     const badToken = await fetch(`${url}api/state`, { headers: { 'X-FreeTV-Token': 'x'.repeat(48) } });
     assert.equal(badToken.status, 401);
-    const page = await (await fetch(url)).text();
-    assert.ok(page.includes(token) && !page.includes('__TOKEN__'));
-    const h = { 'X-FreeTV-Token': token, 'Content-Type': 'application/json' };
+    // La page n'est servie qu'avec le cookie, obtenu une seule fois par le lien ?t=<jeton>.
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await fetch(`${url}?t=${'x'.repeat(48)}`, { redirect: 'manual' })).status, 401);
+    const login = await fetch(`${url}?t=${token}`, { redirect: 'manual' });
+    assert.equal(login.status, 303);
+    assert.equal(login.headers.get('location'), '/');
+    const setCookie = login.headers.get('set-cookie');
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /SameSite=Strict/);
+    const cookie = setCookie.split(';')[0];
+    const page = await (await fetch(url, { headers: { Cookie: cookie } })).text();
+    assert.ok(page.includes('<html') && !page.includes(token), 'le jeton ne doit jamais apparaître dans la page');
+    // Cookie seul (formulaire d'un autre site) : refusé ; cookie + en-tête X-FreeTV : accepté.
+    assert.equal((await fetch(`${url}api/state`, { headers: { Cookie: cookie } })).status, 401);
+    assert.equal((await fetch(`${url}api/state`, { headers: { Cookie: cookie, 'X-FreeTV': '1' } })).status, 200);
+    const h ={ 'X-FreeTV-Token': token, 'Content-Type': 'application/json' };
     const st = await (await fetch(`${url}api/state`, { headers: h })).json();
     assert.equal(st.data.serial, S);
     const scan = await (await fetch(`${url}api/debloat`, { headers: h })).json();

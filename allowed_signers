@@ -1,0 +1,12 @@
+# Clés autorisées à signer les commits de FREE_TV (format git « allowed signers »).
+# `freetv update` refuse un commit distant qui n'est pas signé par l'une d'elles.
+#
+# Une ligne par clé :   <email> namespaces="git" <type> <clé publique>
+# Exemple :             moi@exemple.org namespaces="git" ssh-ed25519 AAAAC3Nza...
+#
+# Mettre en place la signature (une fois, sur le PC du mainteneur) :
+#   ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\freetv_signing
+#   git config --global gpg.format ssh
+#   git config --global user.signingkey %USERPROFILE%\.ssh\freetv_signing.pub
+#   git config --global commit.gpgsign true
+# puis ajouter la clé publique ici, et dans GitHub > Settings > SSH and GPG keys (type « Signing key »).
