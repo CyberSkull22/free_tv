@@ -40,6 +40,12 @@ Navigation au clavier : `1`…`9` pour les onglets, `[` `]` précédent / suivan
 (DEBLOAT, APPS), `R` pour recharger, `?` pour l'aide. L'adresse suit l'onglet (`#debloat`, `#apps`…) :
 précédent / suivant du navigateur et favoris fonctionnent.
 
+Personnalisation (bouton `[≡] PERSO` ou touche `,`, `T` change de thème) : les 4 thèmes monochromes du
+launcher + auto, échelle, densité, police, ombres / trame / curseur, textes d'aide ; ordre des onglets,
+onglets masqués, onglet de démarrage ; actions épinglées dans l'en-tête (vider les caches, libérer la RAM,
+sauvegarder, test streaming, HOME, lecture, muet, reboot, verrouiller) ; hauteur du journal ; nom affiché
+pour chaque TV (onglet DEVICE). Tout reste dans le navigateur, exportable / importable en JSON.
+
 ## Ligne de commande
 
 La même chose existe en ligne de commande : `.\freetv.cmd help` liste les commandes par groupe,

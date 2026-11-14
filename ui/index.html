@@ -5,11 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FREE_TV</title>
 <style>
-:root { --bg:#000; --fg:#fff; --dim:#8c8c8c; --faint:#2b2b2b; --u:8px;
+:root { --bg:#000; --fg:#fff; --dim:#8c8c8c; --faint:#2b2b2b; --u:8px; --d:1; --logh:132px;
   --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace; }
+/* Thèmes : mêmes 4 variantes monochromes que le launcher (SOMBRE, CLAIR, CONTRASTE ÉLEVÉ, OLED). */
+:root[data-theme="light"] { --bg:#fff; --fg:#000; --dim:#6e6e6e; --faint:#d4d4d4; color-scheme: light; }
+:root[data-theme="contrast"] { --bg:#000; --fg:#fff; --dim:#e6e6e6; --faint:#5c5c5c; }
+:root[data-theme="oled"] { --bg:#000; --fg:#bdbdbd; --dim:#767676; --faint:#262626; }
+@media (prefers-color-scheme: light) { :root[data-theme="auto"] { --bg:#fff; --fg:#000; --dim:#6e6e6e; --faint:#d4d4d4; color-scheme: light; } }
+:root { color-scheme: dark; }
+:root[data-theme="contrast"] .box, :root[data-theme="contrast"] .app { border-width: 3px; }
+:root.noshadow .box, :root.noshadow button.b, :root.noshadow .app:hover { box-shadow: none; }
+:root.nodither .dither { background: var(--fg); }
+:root.nodither header .strip { height: 2px; }
+:root.noblink .blink { animation: none; }
+:root.nostamps #log .t { display: none; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--mono); }
-body { display: grid; grid-template-rows: auto 1fr auto; }
+body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
 ::selection { background: var(--fg); color: var(--bg); }
 .dither { background: repeating-conic-gradient(var(--fg) 0 25%, var(--bg) 0 50%) 0 0 / 4px 4px; }
 
@@ -24,21 +36,22 @@ header svg { width: 54px; height: 44px; flex: none; }
 .shell { display: grid; grid-template-columns: 208px 1fr; min-height: 0; }
 nav { border-right: 2px solid var(--fg); padding: 14px 0; overflow: auto; }
 nav button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--fg); font: inherit;
-  padding: 9px 18px; letter-spacing: 2px; cursor: pointer; text-transform: uppercase; }
+  padding: calc(9px * var(--d)) 18px; letter-spacing: 2px; cursor: pointer; text-transform: uppercase; }
 nav button::before { content: "  "; white-space: pre; }
 nav button:hover::before, nav button:focus-visible::before { content: "> "; }
 nav button.cur { background: var(--fg); color: var(--bg); font-weight: 700; }
 nav button.cur::before { content: "> "; }
 nav button kbd { float: right; opacity: .55; font: inherit; }
 nav .sep { height: 6px; margin: 12px 18px; }
-main { overflow: auto; padding: 22px 26px 40px; min-width: 0; }
+main { overflow: auto; padding: calc(22px * var(--d)) calc(26px * var(--d)) 40px; min-width: 0; }
 
 h1 { font-size: 15px; letter-spacing: 3px; margin: 0 0 4px; text-transform: uppercase; }
 h1::before { content: "// "; color: var(--dim); }
-h2 { font-size: 12px; letter-spacing: 2px; margin: 28px 0 10px; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+h2 { font-size: 12px; letter-spacing: 2px; margin: calc(28px * var(--d)) 0 calc(10px * var(--d)); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 h2::after { content: ""; flex: 1; height: 2px; background: var(--fg); }
 p.lead { color: var(--dim); margin: 0 0 18px; max-width: 78ch; }
-.box { border: 2px solid var(--fg); padding: 14px 16px; margin: 0 0 14px; box-shadow: 5px 5px 0 var(--faint); }
+:root.nolead p.lead { display: none; }
+.box { border: 2px solid var(--fg); padding: calc(14px * var(--d)) 16px; margin: 0 0 14px; box-shadow: 5px 5px 0 var(--faint); }
 .box.inv { background: var(--fg); color: var(--bg); box-shadow: none; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .grow { flex: 1; min-width: 0; }
@@ -57,7 +70,7 @@ input[type=text]:focus { outline: 2px solid var(--fg); outline-offset: 2px; }
 input[type=text]::placeholder { color: var(--dim); }
 
 table { border-collapse: collapse; width: 100%; }
-td, th { text-align: left; padding: 5px 10px 5px 0; vertical-align: top; border-bottom: 1px dashed var(--faint); }
+td, th { text-align: left; padding: calc(5px * var(--d)) 10px calc(5px * var(--d)) 0; vertical-align: top; border-bottom: 1px dashed var(--faint); }
 th { font-size: 11px; letter-spacing: 2px; color: var(--dim); font-weight: 400; text-transform: uppercase; border-bottom: 2px solid var(--fg); }
 tr.off td { color: var(--dim); }
 tr.pick { cursor: pointer; }
@@ -74,7 +87,7 @@ details summary { cursor: pointer; letter-spacing: 1px; }
 ol, ul { margin: 6px 0; padding-left: 22px; } li { margin: 4px 0; }
 
 .score { font-size: 54px; font-weight: 700; line-height: 1; letter-spacing: 2px; }
-.check { display: grid; grid-template-columns: 62px 1fr; gap: 0 12px; padding: 8px 0; border-bottom: 1px dashed var(--faint); }
+.check { display: grid; grid-template-columns: 62px 1fr; gap: 0 12px; padding: calc(8px * var(--d)) 0; border-bottom: 1px dashed var(--faint); }
 .check b { letter-spacing: 1px; }
 .st { font-weight: 700; white-space: pre; }
 .st.bad, .st.warn { background: var(--fg); color: var(--bg); text-align: center; align-self: start; }
@@ -92,7 +105,9 @@ ol, ul { margin: 6px 0; padding-left: 22px; } li { margin: 4px 0; }
 .keys button { padding: 8px 0; font-size: 11px; }
 #shot { width: 100%; border: 2px solid var(--fg); display: block; background: var(--faint); image-rendering: auto; min-height: 120px; }
 
-footer { border-top: 2px solid var(--fg); height: 132px; display: grid; grid-template-rows: auto 1fr; }
+footer { border-top: 2px solid var(--fg); height: var(--logh); display: grid; grid-template-rows: auto 1fr; }
+:root[data-log="min"] #log { display: none; }
+:root[data-log="min"] footer { height: auto; }
 footer .bar { display: flex; gap: 12px; align-items: center; padding: 3px 20px; font-size: 11px; letter-spacing: 2px; border-bottom: 1px dashed var(--faint); color: var(--dim); }
 #log { overflow: auto; padding: 6px 20px; font-size: 12px; }
 #log div { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -104,33 +119,51 @@ footer .bar { display: flex; gap: 12px; align-items: center; padding: 3px 20px; 
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--fg); color: var(--bg); padding: 6px 10px; }
 .filter { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; } .filter input { flex: 1; }
 .hide { display: none !important; }
-#keys { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 10; }
-#keys[hidden] { display: none; }
-#keys .box { background: var(--bg); min-width: min(460px, 92vw); }
+.dlg { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 85%, transparent); display: grid; place-items: center; z-index: 10; }
+.dlg[hidden] { display: none; }
+.dlg > .box { background: var(--bg); min-width: min(460px, 92%); max-width: 94%; }
 #keys dl { grid-template-columns: 110px 1fr; }
+#prefs > .box { width: min(760px, 94%); max-height: 90%; overflow: auto; }
+#prefs h2:first-of-type { margin-top: 14px; }
+.prow { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; align-items: center; padding: 5px 0; border-bottom: 1px dashed var(--faint); }
+.prow > span { color: var(--dim); letter-spacing: 1px; text-transform: uppercase; font-size: 12px; }
+.prow .row { gap: 6px; }
+.tabl td { padding-top: 3px; padding-bottom: 3px; vertical-align: middle; }
+.tabl .ck { cursor: pointer; width: 44px; }
+.tabl td:last-child { width: 1%; }
+header .hb { background: none; border: 2px solid var(--fg); color: var(--fg); font: inherit; font-size: 12px; letter-spacing: 1px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+header .hb:hover, header .hb:focus-visible { background: var(--fg); color: var(--bg); outline: none; }
+#pins { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#pins .hb { text-transform: uppercase; }
+.brand { white-space: nowrap; }
+#pins:empty { display: none; }
+header svg .hole { fill: var(--bg); }
 footer .bar button { background: none; border: 0; color: var(--dim); font: inherit; letter-spacing: 2px; cursor: pointer; padding: 0; }
 footer .bar button:hover, footer .bar button:focus-visible { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
 @media (max-width: 820px) {
   .shell { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 2px solid var(--fg); display: flex; overflow-x: auto; padding: 0; }
   nav button { width: auto; white-space: nowrap; } nav .sep, nav button kbd { display: none; } .remote { grid-template-columns: 1fr; } .strip { display: none; }
+  header { flex-wrap: wrap; padding: 10px 16px; } #pins { order: 9; flex-basis: 100%; } .prow { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
 <header>
-  <svg viewBox="0 0 27 22" shape-rendering="crispEdges" aria-hidden="true" fill="#fff">
+  <svg viewBox="0 0 27 22" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">
     <rect x="8" y="0" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/>
     <rect x="17" y="0" width="1" height="1"/><rect x="16" y="1" width="1" height="1"/><rect x="15" y="2" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/>
-    <rect x="2" y="4" width="23" height="15"/><rect x="4" y="6" width="15" height="11" fill="#000"/>
+    <rect x="2" y="4" width="23" height="15"/><rect class="hole" x="4" y="6" width="15" height="11"/>
     <rect x="6" y="9" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="6" y="11" width="2" height="1"/><rect x="11" y="12" width="5" height="1"/>
-    <rect x="21" y="7" width="2" height="2" fill="#000"/><rect x="21" y="11" width="2" height="1" fill="#000"/><rect x="21" y="13" width="2" height="1" fill="#000"/>
+    <rect class="hole" x="21" y="7" width="2" height="2"/><rect class="hole" x="21" y="11" width="2" height="1"/><rect class="hole" x="21" y="13" width="2" height="1"/>
     <rect x="5" y="19" width="3" height="2"/><rect x="19" y="19" width="3" height="2"/>
   </svg>
   <div class="brand">FREE_TV<small>ANDROID TV TOOLKIT · V1.1</small></div>
+  <div id="pins" role="toolbar" aria-label="Actions épinglées"></div>
   <div class="strip dither"></div>
   <button id="status" type="button" title="Onglet DEVICE (touche 1)">NO DEVICE</button>
+  <button class="hb" id="prefbtn" type="button" title="Personnaliser le tableau de bord (touche ,)">[≡] PERSO</button>
 </header>
 
 <div class="shell">
@@ -143,13 +176,17 @@ footer .bar button:hover, footer .bar button:focus-visible { color: var(--fg); }
   <div id="log" role="log"></div>
 </footer>
 
-<div id="keys" hidden role="dialog" aria-modal="true" aria-labelledby="keys-t"><div class="box">
+<div id="prefs" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="prefs-t"><div class="box" id="prefbox"></div></div>
+
+<div id="keys" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="keys-t"><div class="box">
   <h1 id="keys-t">Raccourcis</h1>
   <dl class="kv" style="margin-top:12px">
-    <dt>1 … 9</dt><dd>aller à l'onglet n</dd>
+    <dt>1 … 9</dt><dd>aller à l'onglet n (dans ton ordre, onglets masqués exclus)</dd>
     <dt>[ ]</dt><dd>onglet précédent / suivant</dd>
     <dt>/</dt><dd>filtrer la liste (DEBLOAT, APPS)</dd>
     <dt>R</dt><dd>recharger l'onglet</dd>
+    <dt>,</dt><dd>personnaliser (thème, onglets, épingles…)</dd>
+    <dt>T</dt><dd>thème suivant</dd>
     <dt>?</dt><dd>cette aide</dd>
     <dt>Échap</dt><dd>fermer / quitter le filtre</dd>
     <dt>REMOTE</dt><dd>flèches, Entrée = OK, Retour arrière = BACK, Échap = HOME</dd>
@@ -197,17 +234,180 @@ const TABS = [
   ['device', 'Device'], ['debloat', 'Debloat'], ['privacy', 'Privacy'], ['perf', 'Perf'],
   ['security', 'Security'], ['apps', 'Apps'], ['remote', 'Remote'], ['backup', 'Backup'], ['backups', 'Undo'],
 ];
-function drawNav() {
-  $('#nav').innerHTML = TABS.map(([id, name], i) =>
-    `${i === 1 || i === 5 ? '<div class="sep dither" aria-hidden="true"></div>' : ''}<button data-v="${id}" class="${id === view ? 'cur' : ''}"${id === view ? ' aria-current="page"' : ''} title="${name} (touche ${i + 1})">${name}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('');
+
+// ---- Personnalisation : gardée dans ce navigateur (localStorage), jamais envoyée à la TV ni au serveur.
+const PREF_KEY = 'freetv.prefs.v1';
+const THEMES = [['dark', 'Sombre'], ['light', 'Clair'], ['contrast', 'Contraste élevé'], ['oled', 'OLED (gris)'], ['auto', 'Auto (système)']];
+const FONTS = {
+  auto: ['Auto', ''],
+  cascadia: ['Cascadia', '"Cascadia Mono", "Cascadia Code", '],
+  jetbrains: ['JetBrains', '"JetBrains Mono", '],
+  consolas: ['Consolas', 'Consolas, '],
+  courier: ['Courier', '"Courier New", Courier, '],
+};
+// Actions épinglées dans l'en-tête : une commande en un clic, sans changer d'onglet.
+const PINS = {
+  trim: { label: 'Vider caches', run: async () => (await api('/api/action', { id: 'trim' })) },
+  killbg: { label: 'Libérer RAM', run: async () => (await api('/api/action', { id: 'killbg' })) },
+  snapshot: { label: 'Sauvegarder', run: async () => ({ ok: true, message: `Sauvegarde complète : ${(await api('/api/snapshots/create', { label: 'epingle' })).file}` }) },
+  hosts: { label: 'Test streaming', run: async () => { const r = await api('/api/streaming/hosts', {}); const bad = r.hosts.filter((h) => h.state === 'blocked').length; return { ok: !bad, message: bad ? `${bad} serveur(s) de streaming bloqué(s) : voir APPS.` : 'Serveurs de streaming joignables.' }; } },
+  home: { label: 'HOME', run: async () => { await api('/api/remote/key', { key: 'home' }); return { ok: true, message: 'Touche HOME envoyée.' }; } },
+  play: { label: '►❚❚', run: async () => { await api('/api/remote/key', { key: 'play' }); return { ok: true, message: 'Lecture / pause envoyée.' }; } },
+  mute: { label: 'MUTE', run: async () => { await api('/api/remote/key', { key: 'mute' }); return { ok: true, message: 'Muet envoyé.' }; } },
+  reboot: { label: 'Reboot', ask: 'Redémarrer la TV maintenant ?', run: async () => (await api('/api/action', { id: 'reboot' })) },
+  lock: { label: 'Verrouiller', ask: 'Couper le débogage ADB ?\n\nFREE_TV sera déconnecté. Tes réglages restent en place.', run: async () => (await api('/api/security/lock', {})), after: 'device' },
+};
+const PDEF = {
+  theme: 'dark', zoom: 1, density: 1, font: 'auto', shadows: true, dither: true, blink: true, lead: true,
+  tabs: TABS.map((t) => t[0]), hidden: [], start: 'last', last: 'device',
+  log: 'normal', stamps: true, pins: [], names: {},
+};
+const PCHOICES = { theme: THEMES.map((t) => t[0]), zoom: [0.9, 1, 1.15, 1.3], density: [0.65, 1, 1.4], font: Object.keys(FONTS), log: ['min', 'normal', 'big'] };
+function cleanPrefs(raw) {
+  const p = { ...PDEF, ...(raw && typeof raw === 'object' ? raw : {}) };
+  for (const [k, list] of Object.entries(PCHOICES)) if (!list.includes(p[k])) p[k] = PDEF[k];
+  for (const k of ['shadows', 'dither', 'blink', 'lead', 'stamps']) p[k] = p[k] !== false;
+  const ids = TABS.map((t) => t[0]);
+  p.tabs = [...new Set((Array.isArray(p.tabs) ? p.tabs : []).filter((x) => ids.includes(x))), ...ids].filter((x, i, a) => a.indexOf(x) === i);
+  p.hidden = (Array.isArray(p.hidden) ? p.hidden : []).filter((x) => ids.includes(x) && x !== 'device');
+  if (p.start !== 'last' && !ids.includes(p.start)) p.start = 'last';
+  if (!ids.includes(p.last)) p.last = 'device';
+  p.pins = (Array.isArray(p.pins) ? p.pins : []).filter((x) => PINS[x]);
+  const names = {};
+  if (p.names && typeof p.names === 'object') for (const [k, v] of Object.entries(p.names)) if (typeof v === 'string' && v.trim()) names[String(k).slice(0, 80)] = v.trim().slice(0, 40);
+  p.names = names;
+  return p;
 }
+let P = (() => { try { return cleanPrefs(JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch { return cleanPrefs({}); } })();
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(P)); } catch { /* navigation privée : réglages pour cette session seulement */ } };
+function applyPrefs() {
+  const r = document.documentElement;
+  r.dataset.theme = P.theme;
+  r.dataset.log = P.log;
+  r.style.zoom = P.zoom === 1 ? '' : String(P.zoom);
+  r.style.setProperty('--d', String(P.density));
+  r.style.setProperty('--logh', P.log === 'big' ? '280px' : '132px');
+  r.style.setProperty('--mono', `${FONTS[P.font][1]}ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace`);
+  r.classList.toggle('noshadow', !P.shadows);
+  r.classList.toggle('nodither', !P.dither);
+  r.classList.toggle('noblink', !P.blink);
+  r.classList.toggle('nolead', !P.lead);
+  r.classList.toggle('nostamps', !P.stamps);
+  drawNav(); drawPins(); paintStatus();
+}
+function setPref(k, v) { P = cleanPrefs({ ...P, [k]: v }); savePrefs(); applyPrefs(); if (!$('#prefs').hidden) drawPrefs(); }
+const visTabs = () => P.tabs.filter((id) => !P.hidden.includes(id)).map((id) => TABS.find((t) => t[0] === id));
+const tvName = (d) => (d && P.names[d.serial]) || (d && d.model) || 'TV';
+
+function drawPins() {
+  $('#pins').innerHTML = P.pins.map((id) => `<button class="hb" data-pin="${id}" title="Action épinglée${PINS[id].ask ? ' (demande confirmation)' : ''}">${esc(PINS[id].label)}</button>`).join('');
+}
+$('#pins').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-pin]'); if (!b) return;
+  const a = PINS[b.dataset.pin];
+  if (!S.serial) return log('Aucune TV connectée : ouvre l\'onglet DEVICE.', true);
+  if (a.ask && !confirm(a.ask)) return;
+  b.disabled = true;
+  const r = await run('', a.run);
+  b.disabled = false;
+  if (r) log(r.message || `${a.label} : fait.`, r.ok === false);
+  if (a.after || b.dataset.pin === 'reboot') { await refreshState(); nav(a.after || 'device'); }
+});
+
+function drawNav() {
+  const v = visTabs();
+  $('#nav').innerHTML = v.map(([id, name], i) =>
+    `${i > 0 && (id === 'debloat' || id === 'apps') ? '<div class="sep dither" aria-hidden="true"></div>' : ''}<button data-v="${id}" class="${id === view ? 'cur' : ''}"${id === view ? ' aria-current="page"' : ''} title="${name}${i < 9 ? ` (touche ${i + 1})` : ''}">${name}${i < 9 ? `<kbd aria-hidden="true">${i + 1}</kbd>` : ''}</button>`).join('')
+    + (P.hidden.includes(view) ? `<button data-v="${view}" class="cur" aria-current="page" title="Onglet masqué, ouvert par l'adresse">${esc(tabTitle(view))}</button>` : '');
+}
+
+// Panneau PERSO : chaque changement s'applique tout de suite.
+const optRow = (k, label, choices) => `<div class="prow"><span>${label}</span><div class="row">${choices.map(([val, txt]) =>
+  `<button class="b s ${P[k] === val ? 'on' : ''}" data-pk="${k}" data-pv='${esc(JSON.stringify(val))}' aria-pressed="${P[k] === val}">${esc(txt)}</button>`).join('')}</div></div>`;
+const onOff = (k, label, on = 'Oui', off = 'Non') => optRow(k, label, [[true, on], [false, off]]);
+function drawPrefs() {
+  const tabRows = P.tabs.map((id, i) => {
+    const hid = P.hidden.includes(id);
+    return `<tr class="${hid ? 'off' : ''}"><td class="ck" data-tvis="${id}" title="${id === 'device' ? 'Toujours visible' : 'Afficher / masquer'}" role="checkbox" aria-checked="${!hid}" tabindex="0">${id === 'device' ? '[#]' : hid ? '[ ]' : '[x]'}</td>
+      <td><b>${esc(tabTitle(id))}</b>${hid ? ' <span class="dim small">masqué</span>' : ''}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="b s" data-tmv="${id}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Monter ${esc(tabTitle(id))}">▲</button> <button class="b s" data-tmv="${id}:1" ${i === P.tabs.length - 1 ? 'disabled' : ''} aria-label="Descendre ${esc(tabTitle(id))}">▼</button></td></tr>`;
+  }).join('');
+  $('#prefbox').innerHTML = `<div class="row"><h1 id="prefs-t" class="grow">Personnaliser</h1><button class="b s" data-pclose>Fermer [Échap]</button></div>
+    <p class="dim small" style="margin:4px 0 0">Enregistré dans ce navigateur uniquement. Rien n'est envoyé à la TV.</p>
+    <h2>Apparence</h2>
+    ${optRow('theme', 'Thème', THEMES)}
+    ${optRow('zoom', 'Échelle', [[0.9, '90 %'], [1, '100 %'], [1.15, '115 %'], [1.3, '130 %']])}
+    ${optRow('density', 'Densité', [[0.65, 'Compacte'], [1, 'Normale'], [1.4, 'Aérée']])}
+    ${optRow('font', 'Police', Object.entries(FONTS).map(([k, v]) => [k, v[0]]))}
+    ${onOff('shadows', 'Ombres')}${onOff('dither', 'Trame')}${onOff('blink', 'Curseur clignotant')}${onOff('lead', 'Textes d\'aide', 'Afficher', 'Masquer')}
+    <h2>Onglets</h2>
+    <table class="tabl">${tabRows}</table>
+    ${optRow('start', 'Au démarrage', [['last', 'Dernier ouvert'], ...visTabs().map(([id, n]) => [id, n])])}
+    <h2>Actions épinglées</h2>
+    <p class="dim small" style="margin:0 0 6px">Boutons dans l'en-tête, utilisables depuis n'importe quel onglet. Reboot et Verrouiller demandent toujours confirmation.</p>
+    <div class="row">${Object.entries(PINS).map(([id, a]) => `<button class="b s ${P.pins.includes(id) ? 'on' : ''}" data-ppin="${id}" aria-pressed="${P.pins.includes(id)}">${P.pins.includes(id) ? '[x]' : '[ ]'} ${esc(a.label)}</button>`).join('')}</div>
+    <h2>Journal</h2>
+    ${optRow('log', 'Hauteur', [['min', 'Barre seule'], ['normal', 'Normale'], ['big', 'Grande']])}
+    ${onOff('stamps', 'Horodatage')}
+    ${Object.keys(P.names).length ? `<h2>Noms des TV</h2><table>${Object.entries(P.names).map(([s, n]) => `<tr><td><b>${esc(n)}</b></td><td class="dim small">${esc(s)}</td><td style="text-align:right"><button class="b s" data-unname="${esc(s)}">Oublier</button></td></tr>`).join('')}</table>` : ''}
+    <h2>Profil</h2>
+    <div class="row"><button class="b s" data-pexp>Exporter (.json)</button><button class="b s" data-pimp>Importer</button><button class="b s" data-preset>Tout réinitialiser</button>
+      <input type="file" id="pfile" accept=".json,application/json" hidden></div>`;
+}
+const prefs = $('#prefs');
+let prefsReturn = null;
+const showPrefs = (on) => {
+  if (on) { prefsReturn = document.activeElement; drawPrefs(); prefs.hidden = false; $('[data-pclose]').focus(); }
+  else { prefs.hidden = true; if (prefsReturn) prefsReturn.focus(); }
+};
+$('#prefbtn').onclick = () => showPrefs(true);
+prefs.addEventListener('click', (e) => {
+  if (e.target === prefs) return showPrefs(false);
+  const b = e.target.closest('button, [data-tvis]'); if (!b) return;
+  const d = b.dataset;
+  // Garde le focus clavier sur le même contrôle après le redessin.
+  const refocus = (sel) => { const n = $(sel, prefs); if (n) n.focus(); return !!n; };
+  if ('pclose' in d) return showPrefs(false);
+  if (d.pk) { setPref(d.pk, JSON.parse(d.pv)); return refocus(`[data-pk="${d.pk}"].on`); }
+  if (d.tvis && d.tvis !== 'device') { const h = new Set(P.hidden); h.has(d.tvis) ? h.delete(d.tvis) : h.add(d.tvis); setPref('hidden', [...h]); return refocus(`[data-tvis="${d.tvis}"]`); }
+  if (d.tmv) {
+    const [id, dir] = d.tmv.split(':'); const t = [...P.tabs]; const i = t.indexOf(id), j = i + Number(dir);
+    if (j < 0 || j >= t.length) return;
+    [t[i], t[j]] = [t[j], t[i]]; setPref('tabs', t);
+    return refocus(`[data-tmv="${d.tmv}"]:not(:disabled)`) || refocus(`[data-tmv^="${id}:"]:not(:disabled)`);
+  }
+  if (d.ppin) { const s = new Set(P.pins); s.has(d.ppin) ? s.delete(d.ppin) : s.add(d.ppin); setPref('pins', Object.keys(PINS).filter((x) => s.has(x))); return refocus(`[data-ppin="${d.ppin}"]`); }
+  if (d.unname) { const n = { ...P.names }; delete n[d.unname]; return setPref('names', n); }
+  if ('pexp' in d) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 2)], { type: 'application/json' }));
+    a.download = 'freetv-perso.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return log('Personnalisation exportée : freetv-perso.json');
+  }
+  if ('pimp' in d) return $('#pfile').click();
+  if ('preset' in d) { if (!confirm('Revenir à l\'apparence, aux onglets et aux épingles par défaut ?\n\nLes noms donnés aux TV sont gardés.')) return; P = cleanPrefs({ names: P.names, last: P.last }); savePrefs(); applyPrefs(); drawPrefs(); return log('Personnalisation réinitialisée.'); }
+});
+prefs.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.tvis) { e.preventDefault(); e.target.click(); } });
+prefs.addEventListener('change', async (e) => {
+  if (e.target.id !== 'pfile' || !e.target.files[0]) return;
+  try {
+    const f = e.target.files[0];
+    if (f.size > 65536) throw new Error('fichier trop gros');
+    P = cleanPrefs(JSON.parse(await f.text())); savePrefs(); applyPrefs(); drawPrefs();
+    log(`Personnalisation importée : ${f.name}`);
+  } catch (err) { log(`Import impossible : ${err.message}`, true); }
+});
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) nav(b.dataset.v); });
 $('#status').onclick = () => nav('device');
 $('#logclear').onclick = () => { $('#log').innerHTML = ''; };
 
 // Routage par l'adresse (#debloat…) : précédent / suivant du navigateur, favoris, rechargement.
 const tabTitle = (v) => (TABS.find((t) => t[0] === v) || [v, v])[1];
-const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return TABS.some((t) => t[0] === h) ? h : 'device'; };
+const fromHash = () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (TABS.some((t) => t[0] === h)) return h;
+  return P.start === 'last' ? P.last : P.start;
+};
 function nav(v) { if (location.hash.slice(1) === v) go(v); else location.hash = v; }
 window.addEventListener('hashchange', () => go(fromHash()));
 
@@ -235,16 +435,20 @@ function filterBox(root, placeholder) {
 async function refreshState() {
   const s = await run('', () => api('/api/state'));
   if (s) S = s;
+  paintStatus();
+}
+function paintStatus() {
   const el = $('#status');
   const d = S.devices.find((x) => x.serial === S.serial);
   el.className = d ? 'on' : '';
-  el.textContent = !S.adb ? 'ADB MISSING' : d ? `● ${d.model || 'TV'} @ ${d.serial}` : 'NO DEVICE';
+  el.textContent = !S.adb ? 'ADB MISSING' : d ? `● ${tvName(d)} @ ${d.serial}` : 'NO DEVICE';
 }
 
 let seq = 0;
 async function go(v) {
   const mine = ++seq;
   view = v; drawNav();
+  if (P.last !== v) { P.last = v; savePrefs(); }
   document.title = `FREE_TV · ${tabTitle(v).toUpperCase()}`;
   // Chaque affichage a son propre conteneur : un onglet encore en chargement quand on en change
   // écrit dans un conteneur détaché au lieu d'écraser le nouvel onglet.
@@ -307,7 +511,8 @@ const VIEWS = {
       <dt>RAM libre</dt><dd><span class="meter">${meter(info.mem.totalKb ? info.mem.availKb / info.mem.totalKb * 100 : 0)}</span> ${gb(info.mem.availKb)} / ${gb(info.mem.totalKb)} Go</dd>
       <dt>Stockage libre</dt><dd>${info.storage ? `<span class="meter">${meter(info.storage.freeKb / info.storage.totalKb * 100)}</span> ${gb(info.storage.freeKb)} / ${gb(info.storage.totalKb)} Go` : '?'}</dd>
       <dt>Uptime</dt><dd>${Math.floor(info.uptimeSec / 86400)} j ${Math.floor(info.uptimeSec % 86400 / 3600)} h</dd>
-      <dt>Build</dt><dd class="small dim">${esc(info.fingerprint)}</dd></dl>
+      <dt>Build</dt><dd class="small dim">${esc(info.fingerprint)}</dd>
+      <dt>Nom affiché</dt><dd><div class="row" style="gap:6px"><input type="text" id="alias" maxlength="40" placeholder="${esc(info.model)}" value="${esc(P.names[S.serial] || '')}" aria-label="Nom affiché pour cette TV" style="width:220px"><button class="b s" id="aliasgo">OK</button><span class="dim small">ex. SALON, CHAMBRE — montré dans l'en-tête</span></div></dd></dl>
       <div class="row" style="margin-top:12px"><button class="b" id="disc">Disconnect</button></div></div>
       <h2>Ordre conseillé</h2><ol><li><b>PERF</b> — lis le diagnostic : il dit pourquoi la TV rame.</li><li><b>DEBLOAT</b> — profil BALANCED.</li><li><b>PRIVACY</b> — DNS anti-pub + réglages.</li><li><b>APPS</b> — installe le launcher FREE_TV.</li><li><b>SECURITY</b> — audit, puis VERROUILLER en partant.</li></ol>` : `
     <h2>Activer le débogage sur la TV</h2><ol>
@@ -336,6 +541,15 @@ const VIEWS = {
     };
     m.querySelectorAll('[data-sel]').forEach((b) => b.onclick = async () => { await run('', () => api('/api/select', { serial: b.dataset.sel })); go('device'); });
     if ($('#disc')) $('#disc').onclick = async () => { await run('Déconnecté.', () => api('/api/disconnect', {})); go('device'); };
+    if ($('#aliasgo')) {
+      const saveAlias = () => {
+        const n = { ...P.names }, v = $('#alias').value.trim();
+        if (v) n[S.serial] = v; else delete n[S.serial];
+        setPref('names', n); log(v ? `Cette TV s'appelle maintenant ${v}.` : 'Nom personnalisé retiré.');
+      };
+      $('#aliasgo').onclick = saveAlias;
+      $('#alias').onkeydown = (e) => { if (e.key === 'Enter') saveAlias(); };
+    }
   },
 
   async debloat(m) {
@@ -636,14 +850,21 @@ $('#keysclose').onclick = () => showKeys(false);
 keys.addEventListener('click', (e) => { if (e.target === keys) showKeys(false); });
 document.addEventListener('keydown', (e) => {
   if (!keys.hidden) { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); showKeys(false); } return; }
+  if (!prefs.hidden) { if (e.key === 'Escape') { e.preventDefault(); showPrefs(false); } return; }
   const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-9]$/.test(e.key)) { nav(TABS[Number(e.key) - 1][0]); return; }
+  const vt = visTabs();
+  if (/^[1-9]$/.test(e.key)) { const t = vt[Number(e.key) - 1]; if (t) nav(t[0]); return; }
   if (e.key === '[' || e.key === ']') {
-    const i = TABS.findIndex((t) => t[0] === view);
-    nav(TABS[(i + (e.key === ']' ? 1 : TABS.length - 1)) % TABS.length][0]); return;
+    const i = vt.findIndex((t) => t[0] === view);
+    nav(vt[(Math.max(i, 0) + (e.key === ']' ? 1 : vt.length - 1)) % vt.length][0]); return;
   }
   if (e.key === '?') { e.preventDefault(); showKeys(true); return; }
+  if (e.key === ',') { e.preventDefault(); showPrefs(true); return; }
+  if ((e.key === 't' || e.key === 'T') && view !== 'remote') {
+    const i = THEMES.findIndex((t) => t[0] === P.theme), n = THEMES[(i + 1) % THEMES.length];
+    setPref('theme', n[0]); log(`Thème : ${n[1]}`); return;
+  }
   if (e.key === '/') { const f = $('[data-filter]'); if (f) { e.preventDefault(); f.focus(); } return; }
   if ((e.key === 'r' || e.key === 'R') && view !== 'remote') { go(view); return; }
   if (view === 'remote' && remotePress) {
@@ -653,7 +874,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 (async () => {
-  drawNav(); log('FREE_TV prêt.');
+  applyPrefs(); log('FREE_TV prêt. Touche , pour personnaliser.');
   await refreshState();
   if (!S.adb) log('ADB introuvable : lance setup.ps1.', true);
   go(fromHash());
