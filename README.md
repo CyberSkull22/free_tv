@@ -91,12 +91,19 @@ prouve que le nom se résout, pas que Netflix accepte de lire (comptes, DRM, ré
 
 ## Le launcher FREE_TV
 
-Accueil monochrome « brutaliste » pour la TV (`launcher/`, design n°05 de `design-lab/`) :
-heure et date en gros, favoris en grandes tuiles, toutes les applis (TV et Android) dessous,
-applis masquables, deux bandeaux défilants en bas (infos ProPublica, mini-bourse) et un écran
-**Paramètres** à la télécommande. Quelques fichiers Java, aucune dépendance.
+Accueil monochrome pour la TV (`launcher/`) avec **les 20 designs de `design-lab/home.html` au choix**
+(Paramètres > APPARENCE > DESIGN DE L'ACCUEIL) : TUI ncurses, Flipper 1-bit, Gazette, Swiss poster,
+Brutalist web (par défaut), Blueprint, Ticket de caisse, Norton Commander, CRT phosphore, Oscilloscope,
+Bureau 1-bit 1984, Menu RPG, HUD sci-fi, Tableur, Un seul prompt, Kanban, Affiche Bauhaus,
+Dossier classifié, Tableau des départs, Radar-horloge, plus l'accueil CLASSIQUE à tuiles et icônes.
+Chaque design montre l'heure, la date, 8 favoris (complétés par les applis récentes), les infos et la
+bourse ; flèches pour choisir, OK pour lancer, flèche Bas depuis la dernière ligne pour la liste complète
+des applis. Les designs sont dessinés en code (`Home.java`, toile 960 × 540 mise à l'échelle), avec les
+polices système d'Android : pas de polices téléchargées, donc un rendu proche mais pas identique à la maquette.
+Le thème CLAIR inverse les designs sombres, SOMBRE inverse les designs clairs, OLED atténue le blanc.
+Quelques fichiers Java, aucune dépendance.
 
-Version 1.1 (écrite le 2026-11-13, **pas encore compilée ni testée sur une TV**) :
+Version 1.2 (2026-11-13 : compilée, **pas encore vérifiée à l'écran sur la TV**) :
 
 | Écran | Contenu |
 | --- | --- |

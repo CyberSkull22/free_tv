@@ -28,6 +28,7 @@ final class Cfg {
     }
 
     // ---- apparence
+    static final Opt DESIGN = new Opt("design", "DESIGN DE L'ACCUEIL", 4, designNames());
     static final Opt THEME = new Opt("theme", "THEME", 0, "SOMBRE", "CLAIR", "CONTRASTE ELEVE", "OLED (GRIS)");
     static final Opt ANIM = new Opt("anim", "ANIMATIONS", 0, "NORMALES", "NON", "DOUCES", "FORTES");
     static final Opt FONT = new Opt("font", "TAILLE DU TEXTE", 0, "NORMALE", "GRANDE", "TRES GRANDE", "PETITE");
@@ -75,7 +76,7 @@ final class Cfg {
     static final Opt PROTECT = new Opt("protect", "PIN POUR LES PARAMETRES", 0, "OUI", "NON");
     static final Opt CHILD = new Opt("child", "MODE ENFANT", 0, "NON", "OUI");
 
-    private static final Opt[] ALL = {THEME, ANIM, FONT, SOUNDS, WALL, WALLANIM, ALPHA, LAYOUT, FAVCOLS, FAVROWS, COLS, TILE, SORT, SHOW,
+    private static final Opt[] ALL = {DESIGN, THEME, ANIM, FONT, SOUNDS, WALL, WALLANIM, ALPHA, LAYOUT, FAVCOLS, FAVROWS, COLS, TILE, SORT, SHOW,
         RECENT, DESC, CLOCK, SECS, DATEF, WEATHER, CITY, NEWS, SRC, NCOUNT, SPEED, NFREQ, BOURSE, BFREQ, NET, SAVER, SAVERSTYLE, STARTUP,
         KRED, KGREEN, KYELLOW, KBLUE, NUMKEYS, PROTECT, CHILD};
     private static final Set<String> DEFAULT_WATCH = new HashSet<String>(Arrays.asList("AAPL", "MSFT", "CAC40", "BTC", "EUR/USD", "OR"));
@@ -113,6 +114,22 @@ final class Cfg {
     void set(Opt o, int v) {
         p.edit().putInt(o.key, v).apply();
         bump();
+    }
+
+    /** Les 20 designs de design-lab/home.html, puis l'accueil classique à tuiles et icônes. */
+    private static String[] designNames() {
+        String[] out = new String[Home.COUNT + 1];
+        for (int i = 0; i < Home.COUNT; i++) {
+            out[i] = (i < 9 ? "0" : "") + (i + 1) + " " + Home.NAMES[i];
+        }
+        out[Home.COUNT] = (Home.COUNT + 1) + " CLASSIQUE (TUILES + ICONES)";
+        return out;
+    }
+
+    /** -1 = accueil classique, sinon numéro de design (0 à 19). */
+    int design() {
+        int d = get(DESIGN);
+        return d >= Home.COUNT ? -1 : d;
     }
 
     boolean light() { return get(THEME) == 1; }

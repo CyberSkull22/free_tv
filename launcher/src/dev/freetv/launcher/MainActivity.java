@@ -100,6 +100,10 @@ public class MainActivity extends Activity {
     private ScrollView scroll;
     private Ticker newsBand;
     private Ticker quoteBand;
+    /** Écran d'accueil dessiné (un des 20 designs) ; null en accueil CLASSIQUE. */
+    private Home home;
+    /** Applis montrées sur l'écran dessiné, dans l'ordre (favoris d'abord). */
+    private final List<App> homeApps = new ArrayList<App>();
 
     private List<App> all = new ArrayList<App>();
     private boolean showHidden;
@@ -259,6 +263,9 @@ public class MainActivity extends Activity {
         if (backdrop != null) {
             backdrop.start();
         }
+        if (home != null) {
+            home.setRunning(true);
+        }
         handler.removeCallbacks(tick);
         lastFeedCheck = 0;
         tick.run();
@@ -271,6 +278,9 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(tick);
         if (backdrop != null) {
             backdrop.stop();
+        }
+        if (home != null) {
+            home.setRunning(false);
         }
         if (launchAt > 0 && launchPkg != null) {
             Diag.noteOpen(this, launchPkg, SystemClock.uptimeMillis() - launchAt);
@@ -393,6 +403,12 @@ public class MainActivity extends Activity {
     }
 
     private void openFav(int n) {
+        if (home != null) {
+            if (n < homeApps.size()) {
+                launch(homeApps.get(n));
+            }
+            return;
+        }
         List<String> favs = cfg.favs();
         Set<String> hidden = cfg.set(HIDDEN);
         int i = 0;
@@ -436,6 +452,11 @@ public class MainActivity extends Activity {
         long t0 = SystemClock.uptimeMillis();
         builtRev = cfg.rev();
         ui = new Ui(this, cfg);
+        home = null;
+        if (cfg.design() >= 0) {
+            buildDesignUi(t0);
+            return;
+        }
         int layout = cfg.get(Cfg.LAYOUT);
         boolean compact = layout == 1;
 
@@ -524,6 +545,128 @@ public class MainActivity extends Activity {
         long ms = SystemClock.uptimeMillis() - t0;
         if (ms > 500) {
             Diag.log(this, "LENT : construction de l'accueil " + ms + " ms");
+        }
+    }
+
+    /**
+     * Accueil dessiné : l'écran du design occupe toute la hauteur, la liste complète des applis
+     * (favoris, récentes, TV, Android, système) est juste dessous, atteinte par la flèche Bas.
+     */
+    private void buildDesignUi(long t0) {
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(ui.bg);
+        backdrop = null;
+        clock = null;
+        dateView = null;
+        sub = null;
+        infoLine = null;
+        newsBand = null;
+        quoteBand = null;
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        frame.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (safe) {
+            TextView warn = ui.text("MODE SANS ECHEC : LE LAUNCHER A PLANTE 3 FOIS. RESEAU ET DEMARRAGE AUTO COUPES. VOIR SYSTEM > QUITTER LE MODE SANS ECHEC.", 12, ui.bg, true);
+            warn.setBackgroundColor(ui.fg);
+            warn.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+            root.addView(warn);
+        }
+
+        scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        home = new Home(this);
+        home.setStyle(cfg.design(), ui.light, cfg.get(Cfg.THEME) == 3, cfg.anim() && !safe, cfg.speedDp());
+        home.setListener(new Home.Listener() {
+            @Override public void onLaunch(int i) {
+                if (movePkg != null) {
+                    endMove();
+                } else if (i < homeApps.size()) {
+                    launch(homeApps.get(i));
+                }
+            }
+
+            @Override public void onMenu(int i) {
+                if (movePkg == null && i < homeApps.size()) {
+                    App a = homeApps.get(i);
+                    menu(a, cfg.favs().contains(a.pkg));
+                }
+            }
+
+            @Override public void onSelect(int i) {
+                if (i < homeApps.size()) {
+                    curPkg = homeApps.get(i).pkg;
+                    ui.click(home);
+                }
+            }
+        });
+        page.addView(home, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        favBox = new LinearLayout(this); // inutilisé ici : les favoris sont sur l'écran dessiné et en tête de liste
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(ui.dp(32), ui.dp(8), ui.dp(32), ui.dp(16));
+        page.addView(content);
+        scroll.addView(page);
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        setContentView(frame);
+        home.setRunning(resumed);
+        updateHeader();
+        updateBands();
+        reload();
+        refreshFeeds(false);
+        long ms = SystemClock.uptimeMillis() - t0;
+        if (ms > 500) {
+            Diag.log(this, "LENT : construction de l'accueil " + ms + " ms");
+        }
+    }
+
+    /** Remplit l'écran dessiné : favoris d'abord, complétés jusqu'à 8 par les récentes puis les applis TV. */
+    private void fillHome(List<App> visible, List<App> favs, Map<String, App> byPkg) {
+        homeApps.clear();
+        for (App a : favs) {
+            if (homeApps.size() < 8) {
+                homeApps.add(a);
+            }
+        }
+        List<App> extra = new ArrayList<App>();
+        for (String pkg : cfg.recents()) {
+            App a = byPkg.get(pkg);
+            if (a != null) {
+                extra.add(a);
+            }
+        }
+        for (App a : visible) {
+            if (a.tv) {
+                extra.add(a);
+            }
+        }
+        extra.addAll(visible);
+        for (App a : extra) {
+            if (homeApps.size() >= 8) {
+                break;
+            }
+            if (!homeApps.contains(a) && !a.pkg.equals(getPackageName())) {
+                homeApps.add(a);
+            }
+        }
+        List<String> labels = new ArrayList<String>();
+        int sel = -1;
+        String want = focusPkg != null ? focusPkg : curPkg;
+        for (int i = 0; i < homeApps.size(); i++) {
+            labels.add(homeApps.get(i).label);
+            if (homeApps.get(i).pkg.equals(want)) {
+                sel = i;
+            }
+        }
+        home.setApps(labels);
+        if (sel >= 0) {
+            home.select(sel);
         }
     }
 
@@ -761,6 +904,9 @@ public class MainActivity extends Activity {
         colsOf.clear();
         sectionStarts.clear();
         sectionOf.clear();
+        if (home != null) {
+            markSection(home);
+        }
 
         List<App> visible = new ArrayList<App>();
         List<App> masked = new ArrayList<App>();
@@ -844,8 +990,12 @@ public class MainActivity extends Activity {
             colsOf.put("F:" + a.pkg, layout == 1 ? listCols() : cfg.favCols());
         }
 
-        if (layout == 1) {
-            // compacte : favoris en tuiles normales, en tête de liste
+        if (home != null) {
+            fillHome(visible, favs, byPkg);
+        }
+
+        if (layout == 1 || home != null) {
+            // compacte (ou accueil dessiné) : favoris en tuiles normales, en tête de liste
             View v = addGroup("FAVORIS", favs, "F:", locked);
             first = v;
         } else if (favTop.isEmpty()) {
@@ -947,6 +1097,10 @@ public class MainActivity extends Activity {
 
         if (want != null) {
             wanted = findTile(want);
+        }
+        if (home != null && focusPkg == null && movePkg == null) {
+            finishRender(home, t0); // accueil dessiné : l'écran du design d'abord
+            return;
         }
         finishRender(wanted != null ? wanted : first != null ? first : mine, t0);
     }
@@ -1476,7 +1630,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ en-tête et bandeaux
 
     private void updateHeader() {
-        if (clock == null) {
+        if (clock == null && home == null) {
             return;
         }
         Date now = new Date();
@@ -1484,6 +1638,10 @@ public class MainActivity extends Activity {
         String main = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.ROOT).format(now);
         String suffix = (h24 ? "" : new SimpleDateFormat(" a", Locale.ENGLISH).format(now).toUpperCase(Locale.ROOT))
             + (cfg.secs() ? new SimpleDateFormat(":ss", Locale.ROOT).format(now) : "");
+        if (home != null) {
+            updateHome(now, main, suffix);
+            return;
+        }
         SpannableStringBuilder sb = new SpannableStringBuilder(main + suffix);
         if (!suffix.isEmpty()) {
             sb.setSpan(new RelativeSizeSpan(0.32f), main.length(), sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1510,12 +1668,80 @@ public class MainActivity extends Activity {
         sub.setText(s.toString());
     }
 
+    private String fmt(String pattern, Date d) {
+        String s = new SimpleDateFormat(pattern, Locale.getDefault()).format(d);
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.getDefault()) + s.substring(1);
+    }
+
+    /** Heure, date, météo et état réseau de l'écran dessiné. */
+    private void updateHome(Date now, String main, String suffix) {
+        int df = cfg.get(Cfg.DATEF);
+        String[] dl;
+        String date;
+        String dshort;
+        if (df == 1) {
+            date = fmt("dd/MM/yyyy", now);
+            dl = new String[] {date};
+            dshort = date;
+        } else if (df == 2) {
+            dl = new String[] {fmt("EEEE", now), fmt("d MMMM", now)};
+            date = dl[0] + " " + dl[1];
+            dshort = dl[0] + " " + fmt("d MMM", now);
+        } else {
+            dl = new String[] {fmt("EEE", now), fmt("d MMM yyyy", now)};
+            date = dl[0] + " " + dl[1];
+            dshort = dl[0] + " " + fmt("d MMM", now);
+        }
+        int minute = Integer.parseInt(new SimpleDateFormat("m", Locale.ROOT).format(now));
+        home.setTime(main, suffix, dl, date, dshort, minute);
+        String wx = cfg.prefs().getString("c_wx", "");
+        String wxl = net() && cfg.weather() && !wx.isEmpty() ? Feeds.CITIES[cfg.get(Cfg.CITY)] + " " + wx + "°C" : "";
+        String ip = SysInfo.ip();
+        home.setStatus(wxl, ip == null ? "HORS LIGNE" : net() ? "EN LIGNE" : "INTERNET OFF");
+    }
+
+    /** Titres et cours pour l'écran dessiné (vides si INTERNET = NON). */
+    private void updateHomeFeeds() {
+        List<String> titles = new ArrayList<String>();
+        if (net() && cfg.news()) {
+            String c = cfg.prefs().getString("c_news", "");
+            if (c.isEmpty()) {
+                titles.add("CHARGEMENT ...");
+            } else {
+                String[] t = c.split("\n");
+                for (int i = 0; i < t.length && i < cfg.ncount(); i++) {
+                    titles.add(t[i]);
+                }
+            }
+        }
+        List<Home.Tick> ticks = new ArrayList<Home.Tick>();
+        if (net() && cfg.bourse() && !cfg.watchIdx().isEmpty()) {
+            for (String line : cfg.prefs().getString("c_quotes", "").split("\n")) {
+                String[] p = line.split("\\|");
+                if (p.length < 3) {
+                    continue;
+                }
+                double ch;
+                try {
+                    ch = Double.parseDouble(p[2]);
+                } catch (NumberFormatException e) {
+                    ch = 0;
+                }
+                ticks.add(new Home.Tick(p[0], p[1], ch));
+            }
+        }
+        home.setFeeds(cfg.get(Cfg.SRC) == 0 ? "ProPublica" : "Flux RSS", titles, ticks);
+    }
+
     /** Réseau autorisé : réglage INTERNET = OUI et pas en mode sans échec. */
     private boolean net() {
         return cfg.net() && !safe;
     }
 
     private void updateBands() {
+        if (home != null) {
+            updateHomeFeeds();
+        }
         if (newsBand == null) {
             return;
         }

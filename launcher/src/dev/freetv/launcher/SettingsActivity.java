@@ -35,6 +35,9 @@ public class SettingsActivity extends Panel {
     @Override
     protected void build() {
         section("APPARENCE");
+        opt(Cfg.DESIGN);
+        note("20 designs pour l'ecran d'accueil (ceux de la maquette), ou l'accueil CLASSIQUE a tuiles et icones. "
+            + "Fleches = choisir un favori, OK = lancer, BAS depuis la derniere ligne = toutes les applis.");
         opt(Cfg.THEME);
         opt(Cfg.FONT);
         opt(Cfg.ANIM);

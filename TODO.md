@@ -66,6 +66,8 @@
 ## 7. Design (monochrome « hacker », style Flipper Zero / BlackArch)
 
 - [x] Design retenu pour l'accueil TV : n°05 « Brutalist web » (`design-lab/home.html`)
+- [x] Les 20 designs de `design-lab/home.html` au choix dans le launcher 1.2 (`Home.java`, réglage DESIGN DE L'ACCUEIL) : compilé le 2026-11-13
+- [ ] Vérifier les 20 designs à l'écran sur la TV (capture `adb exec-out screencap -p` de chacun) et corriger les écarts avec la maquette
 - [x] Reporté dans le launcher : `MainActivity` / `SettingsActivity` / `Feeds` / `Cfg` / `Ticker` (écrit le 2026-11-13, **jamais compilé** : pas de SDK Android ici)
 - [ ] Compiler (`setup.ps1 -Launcher` puis `launcher\build.ps1`) et corriger les éventuelles erreurs
 - [ ] Tester sur la TV : bandeaux (INTERNET = OUI), paramètres à la télécommande, favoris (appui long), thème clair, 12 h

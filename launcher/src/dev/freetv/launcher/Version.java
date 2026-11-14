@@ -3,11 +3,16 @@ package dev.freetv.launcher;
 /** Version du launcher. build.ps1 lit NAME et CODE ici : c'est la seule source. */
 final class Version {
 
-    static final String NAME = "1.1";
-    static final int CODE = 2;
+    static final String NAME = "1.2";
+    static final int CODE = 3;
 
     static final String CHANGES =
-        "1.1\n"
+        "1.2\n"
+        + "- 20 designs d'accueil au choix (PARAMETRES > APPARENCE > DESIGN DE L'ACCUEIL), ceux de la maquette :\n"
+        + "  TUI, Flipper, Gazette, Swiss, Brutalist, Blueprint, Ticket, Norton, CRT, Oscilloscope, Bureau 1984,\n"
+        + "  RPG, HUD, Tableur, Prompt, Kanban, Bauhaus, Dossier, Departs, Radar ; l'accueil classique reste disponible\n"
+        + "- Sous l'ecran du design : la liste complete des applis (fleche BAS)\n"
+        + "\n1.1\n"
         + "- Recherche d'applis (touche RECHERCHE, lettres du clavier, voix si disponible)\n"
         + "- Tri : nom, installation, mise a jour, categorie, ordre personnalise ; filtre TV / Android\n"
         + "- Deplacer les applis et les favoris a la telecommande (menu > Deplacer)\n"
