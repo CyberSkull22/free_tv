@@ -101,6 +101,22 @@ test('garde-fous : système vital, HDMI, launcher unique, noms invalides', async
   assert.ok(!mock().calls.some((c) => /reboot/.test(c)), 'rien d\'injecté dans le shell');
 });
 
+test('garde-fou HDMI : seules les permissions demandées comptent, pas celles héritées de l\'uid système', () => {
+  // Appli constructeur TCL (uid 1000) : TV_INPUT_HARDWARE accordée par l'identité partagée, jamais demandée.
+  const shared = [
+    '  Package [com.tcl.tvweishi] (ea6cb87):', '    userId=1000', '    sharedUser=SharedUserSetting{d285467 android.uid.system/1000}',
+    '    requested permissions:', '      android.permission.INTERNET', '      android.permission.READ_LOGS',
+    '    install permissions:', '      android.permission.TV_INPUT_HARDWARE: granted=true',
+  ].join('\n');
+  assert.equal(debloat.drivesTvInput(shared), false);
+  // Appli qui pilote vraiment les entrées : elle la demande elle-même.
+  assert.equal(debloat.drivesTvInput(shared.replace('android.permission.READ_LOGS', 'android.permission.TV_INPUT_HARDWARE')), true);
+  // Service d'entrée TV déclaré : protégé même sans la permission.
+  assert.equal(debloat.drivesTvInput(`${shared}\n      android.media.tv.TvInputService:`), true);
+  // Sortie de dumpsys inconnue : on reste prudent.
+  assert.equal(debloat.drivesTvInput('android.permission.TV_INPUT_HARDWARE: granted=true'), true);
+});
+
 test('debloat puis restauration', async () => {
   const s = await debloat.scan(S);
   const r = await debloat.apply(S, s.profiles.balanced.pkgs);
@@ -204,7 +220,7 @@ test('sauvegarde complète : état d\'origine écrit avant le premier changement
   assert.ok(r.results.every((x) => x.status === 'disabled'));
   const kinds = snapshot.list().map((x) => x.kind).sort();
   assert.deepEqual(kinds, ['cleaned', 'original']);
-  const orig = snapshot.load(snapshot.pick(S, { original: true }));
+  const orig = snapshot.load(await snapshot.pick(S, { original: true }));
   assert.equal(orig.packages['com.miui.tv.analytics'], 'enabled', 'l\'origine a été prise avant la désactivation');
   assert.equal(orig.home, 'com.google.android.tvlauncher/.MainActivity');
   // « sync --original » remet tout comme avant.
@@ -212,9 +228,9 @@ test('sauvegarde complète : état d\'origine écrit avant le premier changement
   assert.equal(back.after.clean, true);
   assert.deepEqual(mock().disabled, []);
   // Un second debloat ne réécrit pas l'origine.
-  const before = fs.readFileSync(path.join(snapshot.dir(), snapshot.pick(S, { original: true })), 'utf8');
+  const before = fs.readFileSync(path.join(snapshot.dir(), await snapshot.pick(S, { original: true })), 'utf8');
   await debloat.apply(S, s.profiles.light.pkgs);
-  assert.equal(fs.readFileSync(path.join(snapshot.dir(), snapshot.pick(S, { original: true })), 'utf8'), before);
+  assert.equal(fs.readFileSync(path.join(snapshot.dir(), await snapshot.pick(S, { original: true })), 'utf8'), before);
 });
 
 test('sauvegarde complète avant toute modification, pas seulement le debloat', async () => {
@@ -223,7 +239,7 @@ test('sauvegarde complète avant toute modification, pas seulement le debloat', 
   resetSnapshots();
   await tweaks.apply(S, ['wifi_scan']);
   assert.equal(orig().length, 1, 'tweaks');
-  const o = snapshot.load(snapshot.pick(S, { original: true }));
+  const o = snapshot.load(await snapshot.pick(S, { original: true }));
   assert.notEqual(o.settings.find((x) => x.key === 'wifi_scan_always_enabled').value, '0', 'valeur avant le réglage');
   // DNS, verrouillage ADB : chacun écrit l'origine sur une TV neuve.
   resetSnapshots();
@@ -241,11 +257,48 @@ test('sauvegarde complète avant toute modification, pas seulement le debloat', 
   fs.rmSync(snapshot.dir(), { force: true });
 });
 
+test('sauvegardes nommées par numéro de série : une nouvelle IP ne crée pas un faux état d\'origine', async () => {
+  resetSnapshots();
+  process.env.FREETV_MOCK_SERIALNO = 'TV0SERIAL42';
+  snapshot.forgetIds();
+  try {
+    // Anciens fichiers nommés par IP : la vraie origine (IP d'avant, rien de désactivé) puis une
+    // fausse origine prise après un changement d'IP, alors que la TV était déjà nettoyée.
+    const base = await snapshot.capture(S);
+    fs.mkdirSync(snapshot.dir(), { recursive: true });
+    const put = (name, created, disabled) => fs.writeFileSync(path.join(snapshot.dir(), name), JSON.stringify({
+      ...base, hwid: undefined, created, serial: name.replace(/^\w+-|\.json$/g, ''),
+      packages: Object.fromEntries(Object.keys(base.packages).map((p) => [p, disabled.includes(p) ? 'disabled' : 'enabled'])),
+    }));
+    put('original-10.0.0.7_5555.json', '2026-01-01T00:00:00.000Z', []);
+    put('original-192.168.1.50_5555.json', '2026-02-01T00:00:00.000Z', ['com.miui.tv.analytics']);
+    put('cleaned-10.0.0.7_5555.json', '2026-01-01T00:01:00.000Z', ['com.xiaomi.statistic']);
+    put('cleaned-192.168.1.50_5555.json', '2026-02-01T00:01:00.000Z', ['com.miui.tv.analytics']);
+    const orig = await snapshot.pick(S, { original: true });
+    assert.equal(orig, 'original-sn_TV0SERIAL42.json');
+    const o = snapshot.load(orig);
+    assert.equal(o.migratedFrom, 'original-10.0.0.7_5555.json', 'la plus ancienne origine est la vraie');
+    assert.equal(o.packages['com.miui.tv.analytics'], 'enabled');
+    assert.equal(snapshot.load(await snapshot.pick(S)).migratedFrom, 'cleaned-192.168.1.50_5555.json', 'la référence nettoyée la plus récente');
+    // Les changements suivants n'écrivent plus de fichiers par IP, et l'origine n'est pas réécrite.
+    await tweaks.apply(S, ['wifi_scan']);
+    assert.equal(snapshot.load(orig).migratedFrom, 'original-10.0.0.7_5555.json');
+    const s = await debloat.scan(S);
+    await debloat.apply(S, s.profiles.light.pkgs);
+    const files = snapshot.list().map((x) => x.file);
+    assert.ok(files.includes('cleaned-sn_TV0SERIAL42.json'));
+    assert.equal(snapshot.load('cleaned-sn_TV0SERIAL42.json').hwid, 'TV0SERIAL42');
+  } finally {
+    delete process.env.FREETV_MOCK_SERIALNO;
+    snapshot.forgetIds();
+  }
+});
+
 test('mise à jour système simulée : la dérive est détectée puis corrigée', async () => {
   resetSnapshots();
   const s = await debloat.scan(S);
   await debloat.apply(S, s.profiles.balanced.pkgs);
-  const cleaned = snapshot.load(snapshot.pick(S));
+  const cleaned = snapshot.load(await snapshot.pick(S));
   assert.equal((await snapshot.diff(S, cleaned)).clean, true);
   // La MAJ remet en route deux paquets et un nouveau traceur apparaît.
   await adb.sh(S, 'pm enable --user 0 com.miui.tv.analytics');
@@ -458,4 +511,16 @@ test('CLI : chaque commande a une description et une fonction', () => {
     assert.ok(c.desc, `${name} : description manquante`);
     assert.ok(src.includes(`async ${name}(`), `${name} : fonction manquante dans commands`);
   }
+});
+
+test('perf : %CPU lu dans top, y compris l\'en-tête « S[%CPU] » de toybox', () => {
+  const top = [
+    '  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS',
+    ' 2215 u0_a63       20   0 1.2G 135M  40M S 13.1   9.6  28:09.39 com.netflix.ninja',
+    ' 7554 u0_a71       10 -10 914M  65M  43M S 39.3   4.6   0:23.53 dev.freetv.launcher',
+  ].join('\n');
+  const m = perf.cpuByName(top);
+  assert.equal(m.get('com.netflix.ninja'), 13.1);
+  assert.equal(m.get('dev.freetv.launcher'), 39.3);
+  assert.equal(perf.cpuByName('rien').size, 0);
 });

@@ -129,7 +129,7 @@ function create({ title, target, total }) {
       const n = (k) => results.filter((x) => x.status === k).length;
       const ok = n('disabled');
       const bad = n('failed');
-      const banner = bad ? R(' ACCÈS PARTIEL ') : INV(' ACCÈS AUTORISÉ ');
+      const banner = bad ? R(' ACCÈS PARTIEL ') : ok ? INV(' ACCÈS AUTORISÉ ') : Y(' RIEN DE CHANGÉ ');
       console.log([
         '',
         `  ${G('▓▒░')} ${banner} ${G('░▒▓')}`,

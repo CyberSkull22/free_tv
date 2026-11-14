@@ -52,7 +52,10 @@ function one(s, cmd) {
   const enabled = (p) => all().includes(p) && !s.disabled.includes(p);
   const brief = (table) => Object.entries(table).filter(([p]) => enabled(p)).map(([p, c]) => `priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n${p}/${c}`).join('\n');
   let m;
-  if (cmd === 'getprop') return Object.entries(PROPS).map(([k, v]) => `[${k}]: [${v}]`).join('\n');
+  // Numéro de série matériel : absent par défaut (comme certaines box), fixé par FREETV_MOCK_SERIALNO.
+  const props = { ...PROPS, ...(process.env.FREETV_MOCK_SERIALNO ? { 'ro.serialno': process.env.FREETV_MOCK_SERIALNO } : {}) };
+  if (cmd === 'getprop') return Object.entries(props).map(([k, v]) => `[${k}]: [${v}]`).join('\n');
+  if ((m = cmd.match(/^getprop ([\w.]+)$/))) return props[m[1]] || '';
   if (cmd === 'cat /proc/meminfo') return 'MemTotal:        1433600 kB\nMemFree:           61200 kB\nMemAvailable:     180400 kB';
   if (cmd === 'df /data') return 'Filesystem     1K-blocks    Used Available Use% Mounted on\n/dev/block/dm-2  4980736 4608000    372736  93% /data';
   if (cmd === 'cat /proc/uptime') return '950400.12 1200000.00';

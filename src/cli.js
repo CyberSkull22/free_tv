@@ -384,7 +384,7 @@ const commands = {
   },
   async check([fileArg], o) {
     const s = await serial();
-    const file = fileArg || snapshot.pick(s, { original: Boolean(o.original) });
+    const file = fileArg || await snapshot.pick(s, { original: Boolean(o.original) });
     const d = await snapshot.diff(s, snapshot.load(file, { allowPath: true }));
     console.log(`\n  Référence : ${file}`);
     const lines = snapshot.describe(d);
@@ -397,7 +397,7 @@ const commands = {
   },
   async sync([fileArg], o) {
     const s = await serial();
-    const file = fileArg || snapshot.pick(s, { original: Boolean(o.original) });
+    const file = fileArg || await snapshot.pick(s, { original: Boolean(o.original) });
     const snap = snapshot.load(file, { allowPath: true });
     const plan = await snapshot.restore(s, snap, { dryRun: true, force: true });
     const lines = snapshot.describe(plan.before);

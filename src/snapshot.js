@@ -4,6 +4,8 @@
 // Trois sortes de fichiers dans backups/snapshots/ :
 //   original-<tv>.json  premier état vu, écrit AVANT le premier changement, jamais écrasé
 //   cleaned-<tv>.json   état voulu après le dernier debloat (sert à détecter la dérive après une MAJ)
+// <tv> est le numéro de série matériel (ro.serialno), pas l'adresse IP : si la box change d'IP,
+// c'est toujours la même TV et son état d'origine reste le bon.
 //   snapshot-<date>.json sauvegardes manuelles
 // Un fichier de sauvegarde est une donnée non fiable : tout est revalidé avant d'être envoyé à la TV.
 const fs = require('node:fs');
@@ -34,14 +36,66 @@ async function homeComp(serial) {
   return m ? `${m[1]}/${m[2]}` : null;
 }
 
+// Identifiant stable de la TV pour nommer ses fichiers. L'adresse IP:port d'ADB réseau change au gré
+// du DHCP : nommer les fichiers avec elle créait une « nouvelle » TV, et un faux état d'origine
+// (déjà nettoyé) dès que l'IP changeait.
+const HWID_RE = /^[A-Za-z0-9._-]{4,64}$/;
+const BAD_HWID = new Set(['unknown', '0123456789abcdef', '0123456789ABCDEF', '00000000', '000000000000']);
+const hwids = new Map();
+
+async function tvId(serial) {
+  if (hwids.has(serial)) return hwids.get(serial);
+  let id = '';
+  try {
+    const out = await sh(serial, 'getprop ro.serialno; getprop ro.boot.serialno');
+    id = out.split('\n').map((l) => l.trim()).find((l) => HWID_RE.test(l) && !BAD_HWID.has(l)) || '';
+  } catch { /* repli sur l'adresse */ }
+  const key = id ? `sn_${id}` : safe(serial);
+  hwids.set(serial, key);
+  return key;
+}
+
+const readSnap = (file) => { try { return JSON.parse(fs.readFileSync(path.join(dir(), file), 'utf8')); } catch { return null; } };
+
+/**
+ * Anciennes sauvegardes nommées par adresse IP : on les rattache à l'identifiant matériel.
+ * Origine = la PLUS ANCIENNE origine du même firmware (c'est le vrai état d'avant FREE_TV) ;
+ * nettoyée = la plus récente. Les anciens fichiers restent en place.
+ */
+async function migrate(serial, fingerprint) {
+  const id = await tvId(serial);
+  if (!id.startsWith('sn_') || !fingerprint || !fs.existsSync(dir())) return id;
+  const hw = id.slice(3);
+  for (const kind of ['original', 'cleaned']) {
+    const name = `${kind}-${id}.json`;
+    if (exists(name)) continue;
+    const cands = fs.readdirSync(dir())
+      .filter((f) => NAME_RE.test(f) && f.startsWith(`${kind}-`) && !f.startsWith(`${kind}-sn_`))
+      .map((f) => ({ f, d: readSnap(f) }))
+      .filter((c) => c.d && c.d.device && c.d.device.fingerprint === fingerprint && (!c.d.hwid || c.d.hwid === hw))
+      .sort((a, b) => String(a.d.created).localeCompare(String(b.d.created)));
+    if (!cands.length) continue;
+    const chosen = kind === 'original' ? cands[0] : cands[cands.length - 1];
+    try { write(name, validate({ ...chosen.d, hwid: hw, migratedFrom: chosen.f })); } catch { /* fichier ancien illisible : ignoré */ }
+  }
+  return id;
+}
+
+/** Identifiant de fichier de la TV, après rattachement des anciennes sauvegardes. */
+async function fileId(serial) {
+  let fp = '';
+  try { fp = (await device.props(serial))['ro.build.fingerprint'] || ''; } catch { /* sans migration */ }
+  return migrate(serial, fp);
+}
+
 async function capture(serial, label = '') {
-  const [info, pkgs, home, vals] = await Promise.all([
-    device.info(serial), device.packages(serial), homeComp(serial), tweaks.readSettings(serial, SETTINGS),
+  const [info, pkgs, home, vals, id] = await Promise.all([
+    device.info(serial), device.packages(serial), homeComp(serial), tweaks.readSettings(serial, SETTINGS), tvId(serial),
   ]);
   const packages = {};
   for (const p of [...pkgs.all].sort()) packages[p] = pkgs.disabled.has(p) ? 'disabled' : 'enabled';
   return {
-    version: 1, label, created: new Date().toISOString(), serial,
+    version: 1, label, created: new Date().toISOString(), serial, hwid: id.startsWith('sn_') ? id.slice(3) : null,
     device: { brand: info.brand, model: info.model, android: info.android, sdk: info.sdk, patch: info.patch, fingerprint: info.fingerprint },
     home,
     settings: SETTINGS.map(([ns, key], i) => ({ ns, key, value: vals[i] === 'null' ? null : vals[i] })),
@@ -70,9 +124,10 @@ async function create(serial, label = '') {
 
 /** État d'origine : écrit une seule fois, avant le tout premier changement. Une panne ici stoppe l'opération. */
 async function ensureOriginal(serial) {
-  const name = `original-${safe(serial)}.json`;
-  if (exists(name)) return null;
+  let name;
   try {
+    name = `original-${await fileId(serial)}.json`;
+    if (exists(name)) return null;
     return write(name, await capture(serial, 'état d\'origine, avant FREE_TV'));
   } catch (e) {
     throw new Error(`Sauvegarde préalable impossible, rien n'a été modifié : ${e.message}`);
@@ -81,7 +136,7 @@ async function ensureOriginal(serial) {
 
 /** État voulu après nettoyage : réécrit à chaque debloat réussi. */
 async function saveCleaned(serial) {
-  return write(`cleaned-${safe(serial)}.json`, await capture(serial, 'état nettoyé (référence après mise à jour)'));
+  return write(`cleaned-${await fileId(serial)}.json`, await capture(serial, 'état nettoyé (référence après mise à jour)'));
 }
 
 function kindOf(name) { return name.split('-')[0]; }
@@ -101,9 +156,10 @@ function list() {
 }
 
 /** Nom du fichier à utiliser par défaut : état nettoyé, sinon dernière sauvegarde manuelle, sinon origine. */
-function pick(serial, { original = false } = {}) {
-  const cleaned = `cleaned-${safe(serial)}.json`;
-  const orig = `original-${safe(serial)}.json`;
+async function pick(serial, { original = false } = {}) {
+  const id = await fileId(serial);
+  const cleaned = `cleaned-${id}.json`;
+  const orig = `original-${id}.json`;
   if (original) { if (exists(orig)) return orig; throw new Error('Aucun état d\'origine enregistré pour cette TV.'); }
   if (exists(cleaned)) return cleaned;
   const manual = list().find((s) => s.kind === 'snapshot' && s.serial === serial) || list().find((s) => s.kind === 'snapshot');
@@ -221,7 +277,7 @@ async function restore(serial, snap, { dryRun = false, force = false } = {}) {
     undo.push({ ns: s.ns, key: s.key, before: s.have, after: s.want });
     log.push({ what: `${s.ns}/${s.key}`, ok: !/exception|error/i.test(out), detail: `-> ${s.want === null ? '(absent)' : s.want}` });
   }
-  if (undo.length) journal.write(serial, 'snapshot', { settings: undo });
+  if (undo.length) journal.write(serial, 'sync', { settings: undo });
   if (before.home.changed && before.home.want) {
     const pkg = before.home.want.split('/')[0];
     const now = await device.packages(serial);
@@ -234,7 +290,7 @@ async function restore(serial, snap, { dryRun = false, force = false } = {}) {
   }
   if (before.toDisable.length) {
     // Ce sont des choix que l'utilisateur avait déjà faits : pas de nouvelle confirmation, mais les garde-fous durs restent.
-    const r = await debloat.apply(serial, before.toDisable, { confirm: before.toDisable, noSnapshot: true });
+    const r = await debloat.apply(serial, before.toDisable, { confirm: before.toDisable, noSnapshot: true, action: 'sync' });
     for (const x of r.results) log.push({ what: x.pkg, ok: ['disabled', 'already'].includes(x.status), detail: x.status + (x.detail ? ` — ${x.detail}` : '') });
   }
   return { before, after: await diff(serial, snap), log };
@@ -261,4 +317,4 @@ function report(file, before, after = null, now = new Date()) {
   return full;
 }
 
-module.exports = { report, create, ensureOriginal, saveCleaned, list, pick, load, diff, describe, restore, capture, NAME_RE, dir };
+module.exports = { forgetIds: () => hwids.clear(), report, create, ensureOriginal, tvId, fileId, saveCleaned, list, pick, load, diff, describe, restore, capture, NAME_RE, dir };

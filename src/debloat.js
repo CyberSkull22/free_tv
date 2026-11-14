@@ -23,6 +23,8 @@ const CORE_RE = new RegExp('^(' + [
   'com\\.google\\.android\\.configupdater', 'com\\.netflix\\.partner\\.activation',
   // Couches matérielles des fabricants de puces : tuner, HDMI, image, son.
   'com\\.(mediatek|droidlogic|realtek|amlogic|mstar|hisilicon|rockchip)\\..*',
+  // TCL : application TV (chaînes, entrées), service d'entrées, passthrough HDMI, choix de la source.
+  'com\\.tcl\\.(tv|tvinput|tvpassthrough|sourcemananger|sourcemanager)',
 ].join('|') + ')$');
 
 const FALLBACK_HOME = new Set([
@@ -82,6 +84,26 @@ async function guards(serial) {
     settingsHandlers: new Set(comps(settings)),
     ime: (ime.split('/')[0] || '').trim(),
   };
+}
+
+/**
+ * Le paquet pilote-t-il les entrées HDMI / le tuner ? On lit seulement SES permissions demandées
+ * (bloc « requested permissions: » de dumpsys). Les permissions accordées ne suffisent pas : sur
+ * TCL et d'autres, toutes les applis du constructeur partagent l'identité système (uid 1000) et
+ * héritent de TV_INPUT_HARDWARE sans s'en servir, ce qui bloquait tout le bloatware constructeur.
+ */
+function drivesTvInput(dump) {
+  const text = String(dump || '');
+  if (/android\.media\.tv\.TvInputService|android\.permission\.BIND_TV_INPUT/.test(text)) return true;
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => /^\s*requested permissions:\s*$/.test(l));
+  if (start < 0) return /android\.permission\.TV_INPUT_HARDWARE/.test(text); // format inconnu : prudence
+  const indent = lines[start].match(/^\s*/)[0].length;
+  for (const l of lines.slice(start + 1)) {
+    if (l.trim() && l.match(/^\s*/)[0].length <= indent) break;
+    if (/android\.permission\.TV_INPUT_HARDWARE/.test(l)) return true;
+  }
+  return false;
 }
 
 function protectReason(pkg, g) {
@@ -181,7 +203,7 @@ async function apply(serial, list, opts = {}) {
     if (reason) { push({ pkg, status: 'protected', detail: reason }); continue; }
     if (soft.has(pkg) && !confirmed.has(pkg)) { push({ pkg, status: 'needs-confirm', detail: soft.get(pkg) }); continue; }
     const dump = await sh(serial, `dumpsys package ${checkPkg(pkg)}`);
-    if (/android\.permission\.TV_INPUT_HARDWARE/.test(dump)) {
+    if (drivesTvInput(dump)) {
       push({ pkg, status: 'protected', detail: 'pilote les entrées HDMI/tuner' });
       continue;
     }
@@ -214,7 +236,7 @@ async function apply(serial, list, opts = {}) {
     }
   }
   const kept = done.filter((p) => !rolledBack.includes(p));
-  const file = kept.length ? journal.write(serial, 'debloat', { packages: kept }) : null;
+  const file = kept.length ? journal.write(serial, opts.action === 'sync' ? 'sync' : 'debloat', { packages: kept }) : null;
   // Référence « nettoyée » : sert à détecter ce qu'une mise à jour système a remis en route.
   if (kept.length && !opts.noSnapshot) {
     try { await snapshot.saveCleaned(serial); } catch { /* la sauvegarde d'origine existe déjà ; la référence se refera au prochain debloat */ }
@@ -242,4 +264,4 @@ function why(pkg, brand) {
   };
 }
 
-module.exports = { scan, apply, enable, why, communityInfo, loadCommunity, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };
+module.exports = { drivesTvInput, scan, apply, enable, why, communityInfo, loadCommunity, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };

@@ -15,6 +15,14 @@ $jar = Join-Path $plat.FullName 'android.jar'
 if (-not (Test-Path $jar)) { throw "android.jar introuvable dans $($plat.FullName)" }
 if (-not (Get-Command javac -ErrorAction SilentlyContinue)) { throw 'javac introuvable : installe un JDK (17 ou plus).' }
 
+# d8 et apksigner (.bat) exigent un JAVA_HOME valide, c'est-a-dire le dossier du JDK et pas son sous-dossier bin.
+# Erreur frequente : JAVA_HOME = C:\Program Files\OpenJDK\bin. On corrige pour ce script seulement.
+$jh = $env:JAVA_HOME
+if ($jh -and -not (Test-Path (Join-Path $jh 'bin\java.exe')) -and (Test-Path (Join-Path $jh 'java.exe'))) { $env:JAVA_HOME = Split-Path -Parent $jh }
+if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+    $env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent (Get-Command javac).Source)
+}
+
 function Invoke-Tool {
     param([string]$Exe, [string[]]$Arguments)
     & $Exe @Arguments

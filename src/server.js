@@ -102,6 +102,14 @@ const routes = {
   'POST /api/remote/text': async (b) => apps.text(await target(), b.text),
 
   'GET /api/snapshots': async () => ({ snapshots: snapshot.list() }),
+  // Dérive depuis la sauvegarde de référence (un constructeur peut réactiver ses applis au redémarrage).
+  'GET /api/drift': async () => {
+    const s = await target();
+    let file;
+    try { file = await snapshot.pick(s); } catch { return { file: null, clean: true, lines: [] }; }
+    const d = await snapshot.diff(s, snapshot.load(file));
+    return { file, clean: d.clean, lines: snapshot.describe(d), firmware: !!(d.firmware && d.firmware.changed) };
+  },
   'POST /api/snapshots/create': async (b) => ({ file: await snapshot.create(await target(), String(b.label || '')) }),
   'POST /api/snapshots/check': async (b) => snapshot.diff(await target(), snapshot.load(String(b.file || ''))),
   'POST /api/snapshots/sync': async (b) => snapshot.restore(await target(), snapshot.load(String(b.file || '')), { force: b.force === true }),

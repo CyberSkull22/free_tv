@@ -3,11 +3,16 @@ package dev.freetv.launcher;
 /** Version du launcher. build.ps1 lit NAME et CODE ici : c'est la seule source. */
 final class Version {
 
-    static final String NAME = "1.2";
-    static final int CODE = 3;
+    static final String NAME = "1.3";
+    static final int CODE = 4;
 
     static final String CHANGES =
-        "1.2\n"
+        "1.3\n"
+        + "- Accueil au repos apres 1 minute sans touche : fond anime, curseurs et bandeaux s'arretent\n"
+        + "  (plus de processeur utilise pour rien), reprise a la premiere touche\n"
+        + "- Bandeaux arretes quand une appli est ouverte\n"
+        + "- \"INTERNET OFF\" devient \"INFOS OFF\" : la TV a bien le reseau, seul le launcher ne telecharge rien\n"
+        + "\n1.2\n"
         + "- 20 designs d'accueil au choix (PARAMETRES > APPARENCE > DESIGN DE L'ACCUEIL), ceux de la maquette :\n"
         + "  TUI, Flipper, Gazette, Swiss, Brutalist, Blueprint, Ticket, Norton, CRT, Oscilloscope, Bureau 1984,\n"
         + "  RPG, HUD, Tableur, Prompt, Kanban, Bauhaus, Dossier, Departs, Radar ; l'accueil classique reste disponible\n"

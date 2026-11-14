@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["test/demo.js"],
       "port": 7879
+    },
+    {
+      "name": "freetv-ui",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/cli.js", "ui", "--no-open"],
+      "port": 7878
     }
   ]
 }

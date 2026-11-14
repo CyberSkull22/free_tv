@@ -28,7 +28,7 @@ async function audit(serial) {
 
   // 2. Exposition réseau d'ADB
   const tcp = p['service.adb.tcp.port'] || p['persist.adb.tcp.port'] || '';
-  add('adb_net', 'Débogage réseau', 'warn', `ADB écoute sur le réseau${tcp && tcp !== '-1' ? ` (port ${tcp})` : ''} tant que la session est ouverte.`, 'Normal pendant l\'utilisation de FREE_TV. Verrouille en fin de session.');
+  add('adb_net', 'Débogage réseau', 'info', `ADB écoute sur le réseau${tcp && tcp !== '-1' ? ` (port ${tcp})` : ''} tant que la session est ouverte.`, 'Normal pendant l\'utilisation de FREE_TV. Verrouille en fin de session.');
 
   // 3. Correctifs de sécurité
   const patch = p['ro.build.version.security_patch'] || '';

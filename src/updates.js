@@ -29,7 +29,7 @@ async function status(serial) {
 
   let drift = null; let reference = null;
   try {
-    reference = snapshot.pick(serial);
+    reference = await snapshot.pick(serial);
     drift = await snapshot.diff(serial, snapshot.load(reference));
     drift = { file: reference, clean: drift.clean, toEnable: drift.toEnable, toDisable: drift.toDisable, home: drift.home, settings: drift.settings.length, addedSuspects: drift.addedSuspects };
   } catch { /* pas encore de sauvegarde */ }

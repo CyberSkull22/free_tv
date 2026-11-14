@@ -127,6 +127,9 @@ public class MainActivity extends Activity {
     private long launchAt;
     private String launchPkg;
     private boolean resumed;
+    /** Accueil au repos : fond animé, curseurs et bandeaux arrêtés jusqu'à la prochaine touche. */
+    private boolean idle;
+    private static final long IDLE_MS = 60000L;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -140,6 +143,10 @@ public class MainActivity extends Activity {
             if (saver > 0 && resumed && movePkg == null && SystemClock.uptimeMillis() - lastInput >= saver) {
                 lastInput = SystemClock.uptimeMillis();
                 startActivity(new Intent(MainActivity.this, SaverActivity.class));
+            }
+            if (resumed && !idle && SystemClock.uptimeMillis() - lastInput >= IDLE_MS) {
+                idle = true;
+                setAnimating(false);
             }
             handler.postDelayed(this, cfg.secs() ? 1000L : 15000L);
         }
@@ -254,18 +261,14 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        idle = false;
         lastInput = SystemClock.uptimeMillis();
         if (builtRev != cfg.rev()) {
             buildUi();
         } else {
             updateBands();
         }
-        if (backdrop != null) {
-            backdrop.start();
-        }
-        if (home != null) {
-            home.setRunning(true);
-        }
+        setAnimating(true);
         handler.removeCallbacks(tick);
         lastFeedCheck = 0;
         tick.run();
@@ -276,18 +279,36 @@ public class MainActivity extends Activity {
         super.onPause();
         resumed = false;
         handler.removeCallbacks(tick);
-        if (backdrop != null) {
-            backdrop.stop();
-        }
-        if (home != null) {
-            home.setRunning(false);
-        }
+        setAnimating(false);
         if (launchAt > 0 && launchPkg != null) {
             Diag.noteOpen(this, launchPkg, SystemClock.uptimeMillis() - launchAt);
             launchAt = 0;
         }
         if (curPkg != null) {
             cfg.prefs().edit().putString("lastFocus", curPkg).apply();
+        }
+    }
+
+    /**
+     * Tout ce qui se redessine en continu (fond animé, écran dessiné, bandeaux). Arrêté quand
+     * l'accueil est caché ou au repos : sur une TV à 1 Go de RAM et processeur modeste, un écran
+     * immobile ne doit rien coûter.
+     */
+    private void setAnimating(boolean on) {
+        if (backdrop != null) {
+            if (on) {
+                backdrop.start();
+            } else {
+                backdrop.stop();
+            }
+        }
+        if (home != null) {
+            home.setRunning(on);
+        }
+        for (Ticker t : new Ticker[] {newsBand, quoteBand}) {
+            if (t != null) {
+                t.setPaused(!on);
+            }
         }
     }
 
@@ -322,6 +343,10 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         lastInput = SystemClock.uptimeMillis();
+        if (idle && resumed) {
+            idle = false;
+            setAnimating(true);
+        }
         int k = e.getKeyCode();
         if (movePkg != null) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
@@ -615,7 +640,7 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(frame);
-        home.setRunning(resumed);
+        home.setRunning(resumed && !idle);
         updateHeader();
         updateBands();
         reload();
@@ -1660,7 +1685,7 @@ public class MainActivity extends Activity {
         String ip = SysInfo.ip();
         s.append(ip == null ? "HORS LIGNE" : ip);
         if (!net()) {
-            s.append("  //  INTERNET OFF");
+            s.append("  //  INFOS EN LIGNE OFF"); // la TV a le réseau, mais le launcher ne télécharge rien (réglage INTERNET = NON)
         }
         if (!query.isEmpty()) {
             s.append("  //  RECHERCHE : ").append(query.toUpperCase(Locale.ROOT));
@@ -1697,7 +1722,7 @@ public class MainActivity extends Activity {
         String wx = cfg.prefs().getString("c_wx", "");
         String wxl = net() && cfg.weather() && !wx.isEmpty() ? Feeds.CITIES[cfg.get(Cfg.CITY)] + " " + wx + "°C" : "";
         String ip = SysInfo.ip();
-        home.setStatus(wxl, ip == null ? "HORS LIGNE" : net() ? "EN LIGNE" : "INTERNET OFF");
+        home.setStatus(wxl, ip == null ? "HORS LIGNE" : net() ? "EN LIGNE" : "RESEAU OK / INFOS OFF");
     }
 
     /** Titres et cours pour l'écran dessiné (vides si INTERNET = NON). */

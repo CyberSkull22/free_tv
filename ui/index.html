@@ -406,6 +406,9 @@ const tabTitle = (v) => (TABS.find((t) => t[0] === v) || [v, v])[1];
 const fromHash = () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (TABS.some((t) => t[0] === h)) return h;
+  // Le nom affiché marche aussi : #undo mène à l'onglet UNDO (identifiant interne « backups »).
+  const byName = TABS.find((t) => t[1].toLowerCase() === h.toLowerCase());
+  if (byName) return byName[0];
   return P.start === 'last' ? P.last : P.start;
 };
 function nav(v) { if (location.hash.slice(1) === v) go(v); else location.hash = v; }
@@ -514,6 +517,7 @@ const VIEWS = {
       <dt>Build</dt><dd class="small dim">${esc(info.fingerprint)}</dd>
       <dt>Nom affiché</dt><dd><div class="row" style="gap:6px"><input type="text" id="alias" maxlength="40" placeholder="${esc(info.model)}" value="${esc(P.names[S.serial] || '')}" aria-label="Nom affiché pour cette TV" style="width:220px"><button class="b s" id="aliasgo">OK</button><span class="dim small">ex. SALON, CHAMBRE — montré dans l'en-tête</span></div></dd></dl>
       <div class="row" style="margin-top:12px"><button class="b" id="disc">Disconnect</button></div></div>
+      <div id="drift"></div>
       <h2>Ordre conseillé</h2><ol><li><b>PERF</b> — lis le diagnostic : il dit pourquoi la TV rame.</li><li><b>DEBLOAT</b> — profil BALANCED.</li><li><b>PRIVACY</b> — DNS anti-pub + réglages.</li><li><b>APPS</b> — installe le launcher FREE_TV.</li><li><b>SECURITY</b> — audit, puis VERROUILLER en partant.</li></ol>` : `
     <h2>Activer le débogage sur la TV</h2><ol>
       <li>Paramètres &gt; Préférences de l'appareil (ou Système) &gt; À propos.</li>
@@ -541,6 +545,22 @@ const VIEWS = {
     };
     m.querySelectorAll('[data-sel]').forEach((b) => b.onclick = async () => { await run('', () => api('/api/select', { serial: b.dataset.sel })); go('device'); });
     if ($('#disc')) $('#disc').onclick = async () => { await run('Déconnecté.', () => api('/api/disconnect', {})); go('device'); };
+    // Dérive : certaines TV (TCL…) réactivent des applis au redémarrage. Chargé après coup pour ne pas ralentir l'onglet.
+    if ($('#drift')) {
+      const box = $('#drift');
+      api('/api/drift').then((d) => {
+        if (!box.isConnected || d.clean || !d.file) return;
+        box.innerHTML = `<div class="box inv"><b>LA TV A CHANGÉ DEPUIS TA SAUVEGARDE</b> <span class="small">${esc(d.file)}</span>
+          ${d.firmware ? '<p class="small">Mise à jour système détectée : vérifie les lignes « réactiver ».</p>' : ''}
+          <pre style="color:inherit;margin:8px 0">${esc(d.lines.join('\n'))}</pre>
+          <button class="b s" id="driftsync">Sync — remettre comme la sauvegarde</button></div>`;
+        $('#driftsync').onclick = async () => {
+          const r = await run('', () => api('/api/snapshots/sync', { file: d.file }));
+          if (r) { r.log.forEach((l) => log(`${l.ok ? 'OK ' : 'ÉCHEC '} ${l.what} ${l.detail || ''}`, !l.ok)); log(r.after.clean ? 'La TV correspond de nouveau à la sauvegarde.' : 'Des différences restent : voir BACKUP.', !r.after.clean); }
+          go('device');
+        };
+      }).catch(() => { /* pas de sauvegarde ou TV occupée : rien à afficher */ });
+    }
     if ($('#aliasgo')) {
       const saveAlias = () => {
         const n = { ...P.names }, v = $('#alias').value.trim();

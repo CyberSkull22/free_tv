@@ -18,6 +18,7 @@ final class Ticker extends FrameLayout {
     private String text = "";
     private float speedPx = 100f;
     private boolean animate = true;
+    private boolean paused;
 
     Ticker(Context c, int fg, int sp) {
         super(c);
@@ -72,7 +73,24 @@ final class Ticker extends FrameLayout {
                 tv.setTranslationX((Float) a.getAnimatedValue());
             }
         });
-        if (isAttachedToWindow()) {
+        if (isAttachedToWindow() && !paused) {
+            anim.start();
+        }
+    }
+
+    /** Met le défilement en pause (accueil caché ou au repos) sans perdre sa position. */
+    void setPaused(boolean p) {
+        paused = p;
+        if (anim == null) {
+            return;
+        }
+        if (p) {
+            if (anim.isRunning()) {
+                anim.pause();
+            }
+        } else if (anim.isPaused()) {
+            anim.resume();
+        } else if (!anim.isStarted() && isAttachedToWindow()) {
             anim.start();
         }
     }
@@ -80,7 +98,7 @@ final class Ticker extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (anim != null && !anim.isStarted()) {
+        if (anim != null && !anim.isStarted() && !paused) {
             anim.start();
         }
     }
