@@ -346,7 +346,7 @@ const VIEWS = {
     const rows = (list) => list.map((c) => `
       <tr class="${c.state === 'disabled' || c.protected ? 'off' : 'pick'}" data-p="${esc(c.pkg)}" data-q="${esc(`${c.label} ${c.pkg} ${c.cat} ${c.risk}`.toLowerCase())}">
         <td class="ck">${c.state === 'disabled' ? '[■]' : c.protected ? '[#]' : '[ ]'}</td>
-        <td><b>${esc(c.label)}</b><div class="dim small">${esc(c.pkg)}${c.note ? ' — ' + esc(c.note) : ''}${c.protected ? ` — PROTÉGÉ : ${esc(c.protected)}` : ''}${c.confirm && !c.protected ? ` — CONFIRMATION REQUISE : ${esc(c.confirm)}` : ''}</div></td>
+        <td><b>${esc(c.label)}</b><div class="dim small">${esc(c.pkg)}${c.note ? ' — ' + esc(c.note) : ''}${c.seen && c.cat !== 'community' ? ` — vu sur ${c.seen.total} modèle(s)${c.seen.brand ? ` dont ${c.seen.brand} ${esc(d.brandId)}` : ''}` : ''}${c.protected ? ` — PROTÉGÉ : ${esc(c.protected)}` : ''}${c.confirm && !c.protected ? ` — CONFIRMATION REQUISE : ${esc(c.confirm)}` : ''}</div></td>
         <td><span class="tag">${esc(c.cat)}</span></td><td>${riskTag(c.risk)}</td>
         <td>${c.state === 'disabled' ? `<button class="b s" data-en="${esc(c.pkg)}">Réactiver</button>` : ''}</td></tr>`).join('');
     m.innerHTML = `<h1>Debloat</h1><p class="lead">Désactive pubs, traceurs et applis imposées. Rien n'est désinstallé : chaque paquet est seulement désactivé et se réactive en un clic. Les composants vitaux (démarrage, HDMI, Wi-Fi, Play Store, accueil) sont verrouillés.</p>
@@ -356,6 +356,7 @@ const VIEWS = {
     <div id="dbf"></div>
     <h2>Paquets reconnus (${d.candidates.length})</h2>
     ${d.candidates.length ? `<table><tr><th></th><th>Paquet</th><th>Type</th><th>Risque</th><th></th></tr>${rows(d.candidates)}</table>` : '<p class="dim">Aucun paquet de la base n\'est installé sur cette TV.</p>'}
+    ${d.community.length ? `<h2>Listes communautaires (${d.community.length})</h2><p class="dim small">Paquets absents de la base FREE_TV mais désactivés par d'autres utilisateurs sur leur modèle (${esc(d.communitySource.name)}, ${d.communitySource.models} modèles). Triés par nombre de modèles de ta marque. Jamais présélectionnés : ce qui marche sur une autre TV peut casser la tienne. Détail : <code>freetv why &lt;paquet&gt;</code>.</p><table>${rows(d.community)}</table>` : ''}
     ${d.suspects.length ? `<h2>À vérifier (${d.suspects.length})</h2><p class="dim small">Paquets système absents de la base mais au nom évocateur. Jamais présélectionnés : cherche le nom avant de cocher.</p><table>${rows(d.suspects)}</table>` : ''}
     <div class="row" style="margin-top:18px"><button class="b" id="apply">Désactiver la sélection (0)</button><span class="dim small">[ ] actif · [x] sélectionné · [■] déjà désactivé · [#] verrouillé</span></div>`;
     $('#dbf').replaceWith(filterBox(m, 'filtrer : nom, paquet, type (ads, tracking…), risque — touche /'));

@@ -10,6 +10,14 @@ process.env.FREETV_ADB = path.join(__dirname, 'mock-adb.js');
 process.env.FREETV_MOCK_STATE = path.join(tmp, 'state.json');
 process.env.FREETV_BACKUPS = path.join(tmp, 'backups');
 process.env.FREETV_DNS_WAIT = '1';
+// Listes communautaires de test (format de tools/import-cleanyourtv.js), au lieu de data/community.json.
+const { parseList, build } = require('../tools/import-cleanyourtv');
+process.env.FREETV_COMMUNITY = path.join(tmp, 'community.json');
+fs.writeFileSync(process.env.FREETV_COMMUNITY, JSON.stringify(build([
+  { id: 'xiaomi-mitv-a', tv: 'Mi TV A', brand: 'Redmi', os: 'Android TV 10', list: 'com.google.android.feedback # feedback\norg.videolan.vlc # lecteur\ncom.android.systemui # ne doit jamais sortir\n' },
+  { id: 'sony-x', tv: 'Sony X', brand: 'Sony', os: 'Android TV 9', list: 'org.videolan.vlc\ndeezer.android.tv # Deezer\ncom.google.android.feedback # feedback\n' },
+  { id: 'tcl-y', tv: 'TCL Y', brand: 'TCL', os: 'Google TV 11', list: '# org.videolan.vlc # gardé\ndeezer.android.tv # Deezer\n' },
+], { name: 'CleanYourTV', repo: 'https://example.invalid', license: 'MIT' })));
 
 const adb = require('../src/adb');
 const device = require('../src/device');
@@ -55,6 +63,32 @@ test('scan : ne propose que les paquets installés et de la bonne marque', async
   assert.ok(!s.profiles.balanced.pkgs.includes('com.xiaomi.mitv.updateservice'), 'le service de mise à jour n\'est dans aucun profil');
   assert.ok(!s.profiles.max.pkgs.includes('com.google.android.tvlauncher'), 'le launcher n\'est dans aucun profil');
   assert.ok(s.profiles.light.pkgs.length < s.profiles.balanced.pkgs.length);
+});
+
+test('import CleanYourTV : lignes commentées et noms invalides ignorés', () => {
+  const l = parseList('# entête\n\ncom.a.b   # Pub  \n# com.kept.pkg # gardé\nrm -rf /\n$(reboot)\ncom.c.d\r\n');
+  assert.deepEqual(l, [{ pkg: 'com.a.b', note: 'Pub' }, { pkg: 'com.c.d', note: '' }]);
+  const c = build([{ id: 'b-1', tv: 'B', brand: 'Thomson', os: '', list: 'com.a.b # x\n' }, { id: 'A b', tv: 'mauvais id', brand: 'X', os: '', list: 'com.a.b\n' }], {});
+  assert.equal(c.models.length, 1, 'identifiant de modèle invalide écarté');
+  assert.equal(c.models[0][2], 'tcl', 'Thomson rattaché à TCL');
+  assert.deepEqual(c.packages['com.a.b'], ['x', [0]]);
+});
+
+test('scan : listes communautaires montrées à part, jamais présélectionnées', async () => {
+  const s = await debloat.scan(S);
+  assert.equal(s.brandId, 'xiaomi');
+  const com = s.community.map((c) => c.pkg);
+  assert.deepEqual(com, ['org.videolan.vlc', 'deezer.android.tv'], 'trié par modèles de la même marque ; systemui exclu');
+  assert.deepEqual(s.community[0].seen, { total: 2, brand: 1 });
+  assert.ok(s.community.find((c) => c.pkg === 'deezer.android.tv').confirm, 'appli de streaming : confirmation exigée');
+  assert.ok(!com.includes('com.google.android.feedback'), 'déjà dans la base vérifiée');
+  assert.deepEqual(s.candidates.find((c) => c.pkg === 'com.google.android.feedback').seen, { total: 2, brand: 1 });
+  for (const p of Object.values(s.profiles)) for (const x of com) assert.ok(!p.pkgs.includes(x), `${x} hors profil`);
+  const w = debloat.why('org.videolan.vlc', 'sony');
+  assert.equal(w.entry, null);
+  assert.equal(w.community.total, 2);
+  assert.equal(w.community.brand, 1);
+  assert.equal(debloat.why('com.android.systemui', null).core, true);
 });
 
 test('garde-fous : système vital, HDMI, launcher unique, noms invalides', async () => {

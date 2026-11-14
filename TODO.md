@@ -43,6 +43,10 @@
 
 ## 5. Couverture des marques
 
+- [x] Importer les 472 listes par modèle de CleanYourTV (`data/community.json`, `tools/import-cleanyourtv.js`, `freetv why`) : 2026-11-14
+- [ ] Sur la vraie TV : relire DEBLOAT > Listes communautaires et promouvoir dans `data/packages.json` ce qui est sûr
+- [ ] `npm run lists` de temps en temps pour suivre CleanYourTV
+
 - [ ] Ajouter dans `data/packages.json` les paquets d'autres marques rencontrées (Hisense Android, Nokia, Toshiba, Chromecast with Google TV, etc.)
 - [ ] Vérifier la section « À vérifier » de DEBLOAT sur la vraie TV et reclasser ce qui est utile
 - [ ] Ajouter un test pour chaque nouveau groupe de paquets

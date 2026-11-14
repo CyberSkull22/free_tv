@@ -43,6 +43,29 @@ function loadDb() {
   return raw.packages.map(([pkg, label, cat, risk, brands, note]) => ({ pkg, label, cat, risk, brands, note: note || '' }));
 }
 
+// Listes par modèle importées de CleanYourTV (tools/import-cleanyourtv.js). Facultatives : sans le
+// fichier, FREE_TV fonctionne comme avant. Jamais présélectionnées : simple indication « d'autres l'ont fait ».
+let communityCache;
+function loadCommunity() {
+  if (communityCache !== undefined) return communityCache;
+  try {
+    const raw = JSON.parse(fs.readFileSync(process.env.FREETV_COMMUNITY || path.join(ROOT, 'data', 'community.json'), 'utf8'));
+    communityCache = { source: raw.source || {}, models: raw.models || [], packages: raw.packages || {} };
+  } catch { communityCache = null; }
+  return communityCache;
+}
+
+// Qui désactive ce paquet ? { total, brand, note, models: [{ id, tv, brand, os }] } ou null.
+function communityInfo(pkg, brand) {
+  const c = loadCommunity();
+  const e = c && Object.prototype.hasOwnProperty.call(c.packages, pkg) ? c.packages[pkg] : null;
+  if (!e) return null;
+  const models = e[1].map((i) => c.models[i]).filter(Boolean).map(([id, tv, b, os]) => ({ id, tv, brand: b, os }));
+  return { total: models.length, brand: brand ? models.filter((m) => m.brand === brand).length : 0, note: e[0] || '', models };
+}
+
+const seenText = (ci, brand) => ci ? `désactivé sur ${ci.total} modèle(s)${ci.brand ? ` dont ${ci.brand} ${brand}` : ''} (CleanYourTV)` : '';
+
 const comps = (out) => [...new Set([...out.matchAll(/^\s*([A-Za-z0-9_.]+)\/[A-Za-z0-9_.$]+\s*$/gm)].map((m) => m[1]))];
 
 async function guards(serial) {
@@ -88,6 +111,9 @@ async function scan(serial) {
   const db = loadDb();
   const known = new Set(db.map((e) => e.pkg));
   const soft = softReasons(db);
+  const community = loadCommunity();
+  const brand = info.brandId || info.brandKey;
+  const seen = (pkg) => { const ci = communityInfo(pkg, brand); return ci ? { total: ci.total, brand: ci.brand } : null; };
   const candidates = db
     .filter((e) => pkgs.all.has(e.pkg) && (e.brands === '*' || e.brands.includes(info.brandKey)))
     .map((e) => ({
@@ -95,11 +121,26 @@ async function scan(serial) {
       state: pkgs.disabled.has(e.pkg) ? 'disabled' : 'enabled',
       protected: protectReason(e.pkg, g),
       confirm: soft.get(e.pkg) || null,
+      seen: seen(e.pkg),
     }));
+  // Paquets absents de la base vérifiée mais désactivés par d'autres sur leur modèle (CleanYourTV).
+  // Montrés à part, triés par nombre de modèles de la même marque, jamais présélectionnés.
+  const communityList = community ? [...pkgs.all]
+    .filter((p) => !known.has(p) && !CORE_RE.test(p) && Object.prototype.hasOwnProperty.call(community.packages, p))
+    .map((pkg) => {
+      const ci = communityInfo(pkg, brand);
+      return {
+        pkg, label: ci.note || 'Liste communautaire', cat: 'community', risk: 'expert', note: seenText(ci, brand),
+        state: pkgs.disabled.has(pkg) ? 'disabled' : 'enabled', protected: protectReason(pkg, g), confirm: soft.get(pkg) || null,
+        seen: { total: ci.total, brand: ci.brand },
+      };
+    })
+    .sort((a, b) => b.seen.brand - a.seen.brand || b.seen.total - a.seen.total || a.pkg.localeCompare(b.pkg)) : [];
+  const inCommunity = new Set(communityList.map((c) => c.pkg));
   // Paquets système inconnus de la base mais au nom évocateur : montrés pour revue manuelle,
   // jamais présélectionnés.
   const suspects = [...pkgs.system]
-    .filter((p) => !known.has(p) && SUSPECT_RE.test(p) && !CORE_RE.test(p))
+    .filter((p) => !known.has(p) && !inCommunity.has(p) && SUSPECT_RE.test(p) && !CORE_RE.test(p))
     .sort()
     .map((pkg) => ({
       pkg, label: 'Non répertorié — nom évocateur', cat: 'suspect', risk: 'expert', note: 'À vérifier avant de désactiver.',
@@ -112,7 +153,8 @@ async function scan(serial) {
       pkgs: candidates.filter((c) => !c.protected && c.state === 'enabled' && p.cats.includes(c.cat) && p.risks.includes(c.risk)).map((c) => c.pkg),
     };
   }
-  return { brandKey: info.brandKey, home: g.home, launchers: g.launchers, candidates, suspects, profiles };
+  const source = community ? { name: community.source.name, repo: community.source.repo, commit: community.source.commit, models: community.models.length } : null;
+  return { brandKey: info.brandKey, brandId: brand, home: g.home, launchers: g.launchers, candidates, community: communityList, communitySource: source, suspects, profiles };
 }
 
 async function apply(serial, list, opts = {}) {
@@ -189,4 +231,15 @@ async function enable(serial, list) {
   return { results };
 }
 
-module.exports = { scan, apply, enable, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };
+// Explication pour `freetv why` : base vérifiée, garde-fous statiques, listes communautaires.
+function why(pkg, brand) {
+  const entry = loadDb().find((e) => e.pkg === pkg) || null;
+  const soft = softReasons(loadDb()).get(pkg) || null;
+  const c = loadCommunity();
+  return {
+    pkg, entry, core: CORE_RE.test(pkg), soft, community: communityInfo(pkg, brand),
+    source: c ? c.source : null, models: c ? c.models.length : 0,
+  };
+}
+
+module.exports = { scan, apply, enable, why, communityInfo, loadCommunity, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };

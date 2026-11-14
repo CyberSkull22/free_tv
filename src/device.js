@@ -24,6 +24,15 @@ function brandKey(props) {
   return 'generic';
 }
 
+// Identifiant de marque plus fin, pour les listes communautaires (data/community.json) :
+// la clé connue si elle existe (« Redmi » → xiaomi), sinon le premier mot de la marque (« Skyworth » → skyworth).
+function brandId(name) {
+  const key = brandKey({ 'ro.product.brand': name || '' });
+  if (key !== 'generic') return key;
+  const w = String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]+/);
+  return w ? w[0] : 'generic';
+}
+
 async function props(serial) {
   return parseProps(await sh(serial, 'getprop'));
 }
@@ -51,6 +60,7 @@ async function info(serial) {
     model: p['ro.product.model'] || '?',
     device: p['ro.product.device'] || '?',
     brandKey: brandKey(p),
+    brandId: brandId(p['ro.product.brand'] || p['ro.product.manufacturer']),
     android: p['ro.build.version.release'] || '?',
     sdk: Number(p['ro.build.version.sdk'] || 0),
     patch: p['ro.build.version.security_patch'] || '',
@@ -80,4 +90,4 @@ async function packages(serial) {
   };
 }
 
-module.exports = { info, props, packages, brandKey, parseProps, BRANDS };
+module.exports = { info, props, packages, brandKey, brandId, parseProps, BRANDS };

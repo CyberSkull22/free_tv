@@ -95,6 +95,24 @@ alors que l'updater est coupé : `updates --allow`, mise à jour, redémarrage, 
 modifications locales) et récupère aussi les nouvelles listes de paquets. `setup.ps1 -Update`
 remplace ADB par la dernière version, après vérification de la signature Google.
 
+## Listes communautaires (CleanYourTV)
+
+`data/packages.json` reste la base vérifiée : elle seule alimente les profils LIGHT / BALANCED / MAX.
+À côté, `data/community.json` reprend les **472 listes par modèle de
+[CleanYourTV](https://github.com/Gathin23/cleanyourtv)** (127 marques, 1 790 paquets, licence MIT,
+voir `data/community-LICENSE.txt`) :
+
+- DEBLOAT > **Listes communautaires** montre les paquets de ta TV absents de la base mais désactivés
+  par d'autres sur leur modèle, triés par nombre de modèles de **ta** marque. Jamais cochés d'office,
+  mêmes garde-fous que le reste (composants vitaux, HDMI, dernier launcher, streaming).
+- Les paquets de la base affichent aussi « vu sur N modèle(s) dont M de ta marque ».
+- `freetv why <paquet>` dit ce qu'en pense la base FREE_TV et quels modèles le désactivent
+  (`--brand sony` pour mettre une marque en avant, `--all` pour la liste complète). Marche sans TV.
+
+Pour rafraîchir les listes : `npm run lists` (télécharge depuis GitHub), ou
+`node tools/import-cleanyourtv.js <clone de cleanyourtv>`. Ce qui marche sur une autre TV
+peut casser la tienne : ces listes disent ce que d'autres ont fait, pas ce qui est sûr.
+
 ## Netflix, Deezer, Spotify, Prime, Disney+…
 
 - Aucun profil ne désactive une appli de streaming. Les désactiver à la main demande une
@@ -198,8 +216,8 @@ le nettoyage, réinstaller le launcher.
 - Le DNS ne retire pas les pubs intégrées aux vidéos YouTube.
 - Identifiant publicitaire et diagnostics Google se règlent à la télécommande (voir PRIVACY).
 - Les listes de paquets (`data/packages.json`) couvrent le socle Google et Xiaomi, Sony,
-  Philips, TCL, Fire TV, Shield. Pour les autres marques, la section « À vérifier » de DEBLOAT
-  repère les paquets au nom évocateur, sans jamais les cocher d'office.
+  Philips, TCL, Fire TV, Shield. Pour les autres marques, les listes communautaires (CleanYourTV,
+  127 marques) et la section « À vérifier » de DEBLOAT donnent des pistes, sans jamais rien cocher d'office.
 - Samsung (Tizen), LG (webOS), Roku et Hisense VIDAA ne sont pas des Android TV : pas d'ADB.
 
 ## Tests

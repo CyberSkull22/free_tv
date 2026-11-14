@@ -24,7 +24,8 @@
     "start": "node src/cli.js ui",
     "demo": "node test/demo.js",
     "test": "node --test test/freetv.test.js",
-    "help": "node src/cli.js help"
+    "help": "node src/cli.js help",
+    "lists": "node tools/import-cleanyourtv.js --fetch"
   },
   "engines": {
     "node": ">=18"

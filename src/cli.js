@@ -52,6 +52,9 @@ const COMMANDS = {
   scan: { group: 'nettoyage', args: '', desc: 'liste ce qui peut être désactivé, avec les profils' },
   debloat: { group: 'nettoyage', args: '[light|balanced|max]', desc: 'désactive pubs, traceurs, bloatware (défaut : balanced)',
     more: 'Rien n\'est désinstallé. Chaque passage écrit un journal : freetv restore pour annuler.' },
+  why: { group: 'nettoyage', args: '<paquet>', desc: 'que fait ce paquet, qui le désactive (base FREE_TV et listes CleanYourTV)', min: 1,
+    flags: { all: { type: 'bool', desc: 'lister tous les modèles, pas seulement les 15 premiers' }, brand: { type: 'string', desc: 'marque à mettre en avant (défaut : celle de la TV connectée, sinon aucune)' } },
+    more: 'Fonctionne sans TV. Les listes communautaires viennent de data/community.json (tools/import-cleanyourtv.js) : elles indiquent ce que d\'autres ont désactivé sur leur modèle, pas ce qui est sûr sur le tien.' },
   enable: { group: 'nettoyage', args: '<paquet...>', desc: 'réactive des paquets', min: 1 },
   dns: { group: 'nettoyage', args: '[adguard|mullvad|off|hôte]', desc: 'DNS anti-pub chiffré ; sans argument : état',
     flags: { force: { type: 'bool', desc: 'garder le DNS même s\'il bloque un service de streaming' } } },
@@ -253,10 +256,17 @@ const commands = {
   async scan() {
     const s = await debloat.scan(await serial());
     console.log(`\n  Marque détectée : ${s.brandKey} · accueil actuel : ${s.home || '?'}\n`);
-    for (const c of [...s.candidates, ...s.suspects]) {
+    const line = (c) => {
       const st = c.state === 'disabled' ? '[off]' : c.protected ? '[lock]' : '[ on]';
-      console.log(`  ${st} ${c.cat.padEnd(11)} ${c.risk.padEnd(8)} ${c.pkg}  ${DIM(c.label)}`);
+      const seen = c.seen ? DIM(` · ${c.seen.total} modèle(s)${c.seen.brand ? `, ${c.seen.brand} ${s.brandId}` : ''}`) : '';
+      console.log(`  ${st} ${c.cat.padEnd(11)} ${c.risk.padEnd(8)} ${c.pkg}  ${DIM(c.label)}${seen}`);
+    };
+    s.candidates.forEach(line);
+    if (s.community.length) {
+      console.log(`\n  Listes communautaires (${s.communitySource.name}, ${s.communitySource.models} modèles) — jamais présélectionnées, voir : freetv why <paquet>`);
+      s.community.forEach(line);
     }
+    if (s.suspects.length) { console.log('\n  À vérifier (nom évocateur, inconnu des listes)'); s.suspects.forEach(line); }
     for (const [id, p] of Object.entries(s.profiles)) console.log(`\n  ${id.padEnd(9)} ${p.pkgs.length} paquet(s) — ${p.desc}`);
   },
   async debloat([profile = 'balanced']) {
@@ -275,6 +285,30 @@ const commands = {
     const r = await debloat.apply(target, p.pkgs, { onProgress: bar.update });
     bar.finish(r.results);
     if (r.journal) console.log(`\n  Annulable avec : freetv restore ${r.journal}`);
+  },
+  async why([pkg], o) {
+    if (!adb.PKG_RE.test(pkg)) throw new UsageError(`« ${pkg} » n'est pas un nom de paquet.`);
+    let brand = o.brand ? device.brandId(o.brand) : null;
+    if (!brand) {
+      try {
+        const ready = (await adb.devices()).filter((d) => d.state === 'device');
+        if (ready.length) brand = (await device.info(await serial())).brandId;
+      } catch { /* pas de TV : pas de marque mise en avant */ }
+    }
+    const w = debloat.why(pkg, brand);
+    console.log(`\n  ${pkg}\n`);
+    if (w.core) console.log(`  ${MARK.bad} Composant vital : FREE_TV refuse toujours de le désactiver.`);
+    if (w.entry) console.log(`  BASE FREE_TV  ${w.entry.label} · ${w.entry.cat} · ${w.entry.risk} · marques : ${w.entry.brands}${w.entry.note ? `\n               ${w.entry.note}` : ''}`);
+    else console.log('  BASE FREE_TV  absent (jamais présélectionné)');
+    if (w.soft) console.log(`  CONFIRMATION ${w.soft}`);
+    if (!w.source) return console.log('\n  Listes communautaires absentes : node tools/import-cleanyourtv.js --fetch');
+    const c = w.community;
+    if (!c) return console.log(`\n  ${w.source.name} : désactivé sur aucun des ${w.models} modèles.`);
+    console.log(`\n  ${w.source.name} : désactivé sur ${c.total} des ${w.models} modèles${brand ? ` (${c.brand} de marque ${brand})` : ''}${c.note ? `\n  « ${c.note} »` : ''}\n`);
+    const list = c.models.slice().sort((a, b) => (b.brand === brand) - (a.brand === brand) || a.id.localeCompare(b.id));
+    for (const m of (o.all ? list : list.slice(0, 15))) console.log(`    ${m.brand === brand ? '>' : ' '} ${m.id.padEnd(34)} ${DIM(`${m.tv}${m.os ? ` · ${m.os}` : ''}`)}`);
+    if (!o.all && list.length > 15) console.log(DIM(`    … et ${list.length - 15} autre(s) : --all`));
+    console.log(DIM(`\n  Source : ${w.source.repo}${w.source.commit ? ` @ ${w.source.commit.slice(0, 7)}` : ''} (licence ${w.source.license})`));
   },
   async enable(pkgs) {
     const r = await debloat.enable(await serial(), pkgs);
