@@ -106,6 +106,8 @@ public class MainActivity extends Activity {
     private long launchAt;
     private String launchPkg;
     private boolean resumed;
+    /** Accueil à l'écran (entre onStart et onStop). Reste vrai pendant la courte pause qui précède onNewIntent. */
+    private boolean visible;
     /** Accueil au repos : fond animé, curseurs et bandeaux arrêtés jusqu'à la prochaine touche. */
     private boolean idle;
     private static final long IDLE_MS = 60000L;
@@ -222,7 +224,46 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        // Touche Home alors que l'accueil est déjà affiché : retour en haut, sur le premier favori.
+        // Sans ça, la sélection restait au fond de la liste (par ex. sur CONFIGURATION INITIALE)
+        // et un OK machinal lançait l'appli sélectionnée. En revenant d'une appli, rien ne change.
+        // (Android met l'activité en pause juste avant onNewIntent : resumed est faux ici, d'où visible.)
+        if (visible && i != null && i.hasCategory(Intent.CATEGORY_HOME) && i.getStringExtra("do") == null) {
+            goTop();
+        }
         handleIntent(i);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override
+    protected void onStop() {
+        visible = false;
+        super.onStop();
+    }
+
+    private void goTop() {
+        if (movePkg != null || scroll == null) {
+            return;
+        }
+        scroll.scrollTo(0, 0);
+        View first;
+        if (home != null) {
+            home.select(0);
+            first = home;
+        } else {
+            first = favBox != null && favBox.getChildCount() > 0 ? favBox.getChildAt(0) : findFirstFocusable();
+        }
+        if (first == null || !first.requestFocus()) {
+            View f = findFirstFocusable(); // pas de favori : première tuile de la liste
+            if (f != null) {
+                f.requestFocus();
+            }
+        }
     }
 
     private void handleIntent(Intent i) {

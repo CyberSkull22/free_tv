@@ -64,6 +64,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] `JAVA_HOME` doit pointer vers `C:\Program Files\OpenJDK` (pas `…\bin`), sinon `d8` échoue dans `build.ps1`
 - [ ] Sauvegarder `launcher\keystore\` (clé de signature) hors du projet : sans elle, impossible de mettre à jour l'APK
 - [x] Launcher 1.3 installé (même clé que la 1.1, réglages gardés), répond à Home
+- [x] Launcher 1.4 installé le 2026-11-14 : accueil dessiné, liste des applis (tuiles), INFOS ET BOURSE vérifiés par capture ; Home sur l'accueil ramène en haut (corrigé : la sélection restait au fond de la liste)
 - [ ] Tester navigation à la télécommande, favoris, applis masquées
 - [x] Accueil d'origine (`com.google.android.tvlauncher`) désactivé, la touche Home mène au launcher FREE_TV
 - [ ] Vérifier l'annulation automatique si Home ne mène plus nulle part
@@ -117,7 +118,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 
 - [ ] Tests d'intégration contre un vrai ADB (émulateur Android TV) en plus du faux ADB
 - [x] Tests 20x plus rapides (faux ADB chargé en mémoire) et debloat / UNDO / sync par lots de commandes adb : 2026-11-14
-- [ ] Vérifier sur la vraie TV qu'un debloat et un UNDO groupés donnent le même résultat qu'avant
+- [x] Debloat / enable / UNDO groupés vérifiés sur la TCL le 2026-11-14 (com.tcl.usercenter), TV conforme à la sauvegarde ensuite
 - [x] Tableau de bord : script dans `ui/app.js`, CSP sans script en ligne : 2026-11-14
 - [x] Tests Java du launcher (`npm run test:launcher`, aussi en CI) ; `MainActivity` découpé (`App`, `AppList`, `Tiles`, `FeedText`) : 2026-11-14
 - [ ] Continuer le découpage de `MainActivity` (menu d'appli, déplacement, recherche) après validation à l'écran

@@ -3,11 +3,16 @@ package dev.freetv.launcher;
 /** Version du launcher. build.ps1 lit NAME et CODE ici : c'est la seule source. */
 final class Version {
 
-    static final String NAME = "1.3";
-    static final int CODE = 4;
+    static final String NAME = "1.4";
+    static final int CODE = 5;
 
     static final String CHANGES =
-        "1.3\n"
+        "1.4\n"
+        + "- INFOS ET BOURSE : les titres et les cours en liste ; OK ouvre l'article ou la page de marche\n"
+        + "- Bandeaux infos / bourse selectionnables a la telecommande (OK = INFOS ET BOURSE)\n"
+        + "- Cours de secours si Yahoo ne repond plus : CoinGecko (BTC, ETH), BCE (EUR/USD)\n"
+        + "- Touche HOME sur l'accueil : retour en haut, sur le premier favori\n"
+        + "\n1.3\n"
         + "- Accueil au repos apres 1 minute sans touche : fond anime, curseurs et bandeaux s'arretent\n"
         + "  (plus de processeur utilise pour rien), reprise a la premiere touche\n"
         + "- Bandeaux arretes quand une appli est ouverte\n"
