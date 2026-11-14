@@ -173,9 +173,10 @@ le HDMI-CEC ; ces lignes ouvrent les réglages du constructeur. Le nom du Wi-Fi 
 la localisation, non demandée). Interface en français uniquement.
 
 **Réseau.** Le réglage `INTERNET` est sur **NON par défaut** : tant qu'il l'est, le launcher
-n'ouvre aucune connexion. Sur OUI, trois requêtes seulement partent (`Feeds.java`), sans
+n'ouvre aucune connexion. Sur OUI, trois sortes de requêtes seulement partent (`Feeds.java`), sans
 identifiant ni liste d'applis : le flux RSS (ProPublica, ou ton flux https), les cours
-(endpoint public non officiel de Yahoo Finance, il peut changer) et la météo (Open-Meteo).
+(endpoint public non officiel de Yahoo Finance, il peut changer ; s'il échoue, secours CoinGecko
+pour BTC / ETH et Frankfurter, taux de la BCE, pour EUR/USD) et la météo (Open-Meteo).
 Android ne permet pas de retirer une permission à l'exécution : l'APK déclare `INTERNET`. Pour un
 launcher strictement hors ligne, supprime cette ligne du manifeste et `Feeds.java`, puis recompile.
 
@@ -240,13 +241,15 @@ le nettoyage, réinstaller le launcher.
 
 ```powershell
 npm run check   # syntaxe de tous les fichiers JavaScript
-npm test        # tests du toolkit, des données et du tableau de bord
+npm test        # tests du toolkit, des données et du tableau de bord (quelques secondes)
+npm run test:launcher   # tests Java du launcher sur la JVM (JDK + setup.ps1 -Launcher)
 ```
 
 Les tests tournent contre un faux ADB (`test/mock-adb.js`) : aucune TV requise.
 `test/data.test.js` empêche qu'une erreur dans `data/*.json` propose un composant vital ;
 `test/ui.test.js` vérifie que le tableau de bord se compile et n'appelle que des routes qui existent.
-La CI compile aussi le launcher (`javac` + `d8`, sans signature).
+Les tests du launcher (`launcher/test`) couvrent le code Java pur : texte des bandeaux, filtrage des
+liens d'articles, adresses des sources de cours. La CI les lance, puis compile le launcher (`javac` + `d8`, sans signature).
 
 ## Avertissement
 

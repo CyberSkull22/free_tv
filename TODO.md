@@ -84,7 +84,9 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] Reporté dans le launcher : `MainActivity` / `SettingsActivity` / `Feeds` / `Cfg` / `Ticker`
 - [x] Compilé (`javac` + `d8` OK le 2026-11-14) ; la CI le recompile à chaque push
 - [ ] Tester sur la TV : bandeaux (INTERNET = OUI), paramètres à la télécommande, favoris (appui long), thème clair, 12 h
-- [ ] Vérifier le flux ProPublica et l'endpoint Yahoo Finance depuis la TV ; remplacer Yahoo s'il casse (Stooq bloque les clients non-navigateur : testé, inutilisable)
+- [ ] Vérifier le flux ProPublica et l'endpoint Yahoo Finance depuis la TV (Stooq bloque les clients non-navigateur : testé, inutilisable)
+- [x] Secours si Yahoo casse : CoinGecko (BTC, ETH) et Frankfurter / BCE (EUR/USD), testés depuis le PC le 2026-11-14 ; actions et indices : pas de source libre fiable
+- [ ] Vérifier le secours sur la TV (couper Yahoo, par ex. avec le DNS anti-pub, et regarder le bandeau bourse)
 - [ ] Reporter le style retenu dans `ui/index.html` (tableau de bord PC)
 - [x] `design-lab/` est dans le dépôt (maquettes de référence des 20 designs)
 - [ ] Contrainte : strictement noir et blanc, monospace, bordures franches, ni dégradés ni coins arrondis, rien de style Apple
@@ -114,6 +116,11 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 ## 10. Améliorations possibles (plus tard)
 
 - [ ] Tests d'intégration contre un vrai ADB (émulateur Android TV) en plus du faux ADB
+- [x] Tests 20x plus rapides (faux ADB chargé en mémoire) et debloat / UNDO / sync par lots de commandes adb : 2026-11-14
+- [ ] Vérifier sur la vraie TV qu'un debloat et un UNDO groupés donnent le même résultat qu'avant
+- [x] Tableau de bord : script dans `ui/app.js`, CSP sans script en ligne : 2026-11-14
+- [x] Tests Java du launcher (`npm run test:launcher`, aussi en CI) ; `MainActivity` découpé (`App`, `AppList`, `Tiles`, `FeedText`) : 2026-11-14
+- [ ] Continuer le découpage de `MainActivity` (menu d'appli, déplacement, recherche) après validation à l'écran
 - [ ] Appairage Google TV (Wi-Fi) : confirmer le flux complet sur un vrai appareil
 - [x] Garde-fous sur les données (`test/data.test.js`) et cohérence du tableau de bord (`test/ui.test.js`)
 - [x] README en anglais (`README.en.md`)

@@ -51,6 +51,7 @@ Le test `packages.json : format valide` vérifie chaque ligne.
 - JavaScript CommonJS, Node ≥ 18, **zéro dépendance**. Module standard : `node:fs`, `node:test`…
 - Toute action qui modifie la TV passe par le journal (`journal.js`) et la sauvegarde d'origine (`snapshot.js`).
 - Une nouvelle fonction = un test dans le fichier `test/<domaine>.test.js` correspondant (`device`, `debloat`, `tweaks`, `snapshot`, `server`, `data`, `ui` ; environnement commun dans `test/helpers.js`), et si besoin la réponse correspondante dans `test/mock-adb.js`.
+- Launcher : le code Java pur (sans appel Android) se teste dans `launcher/test/.../LauncherTest.java` (`npm run test:launcher`) ; le reste se vérifie sur la TV.
 - Une nouvelle commande CLI = une entrée dans `COMMANDS` de `src/cli.js` (l'aide est générée à partir de là).
 - Textes en français, tutoiement. Interface strictement noir et blanc, monospace, sans coins arrondis ni dégradés.
 - Fins de ligne : LF (sauf `.ps1` / `.cmd`, en CRLF). `.editorconfig` et `.gitattributes` s'en chargent.

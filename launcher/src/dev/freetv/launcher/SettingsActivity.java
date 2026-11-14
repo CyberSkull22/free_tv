@@ -143,7 +143,7 @@ public class SettingsActivity extends Panel {
             }
         });
         opt(Cfg.BFREQ);
-        note("6 symboles au maximum. Cours : Yahoo Finance (endpoint public non officiel, peut changer).");
+        note("6 symboles au maximum. Cours : Yahoo Finance (endpoint public non officiel, peut changer) ; secours : CoinGecko (BTC, ETH), BCE via Frankfurter (EUR/USD).");
 
         section("RESEAU & VIE PRIVEE");
         opt(Cfg.NET);

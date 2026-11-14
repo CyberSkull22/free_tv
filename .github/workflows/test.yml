@@ -27,7 +27,8 @@ jobs:
       - run: npm run check
       - run: npm test
 
-  # Le launcher n'a pas de tests : on vérifie au moins qu'il compile (javac + d8), comme launcher/build.ps1.
+  # Launcher : tests Java sur la JVM (texte des bandeaux, liens, sources), puis compilation (javac + d8)
+  # comme launcher/build.ps1.
   # Pas de signature ici : la clé reste sur la machine de l'utilisateur.
   launcher:
     runs-on: ubuntu-latest
@@ -35,6 +36,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: tests Java (launcher/test)
+        run: node tools/test-launcher.js
       - name: javac + d8
         shell: bash
         run: |

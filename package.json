@@ -24,6 +24,7 @@
     "start": "node src/cli.js ui",
     "demo": "node test/demo.js",
     "test": "node tools/run-tests.js",
+    "test:launcher": "node tools/test-launcher.js",
     "check": "node tools/check-syntax.js",
     "help": "node src/cli.js help",
     "lists": "node tools/import-cleanyourtv.js --fetch"

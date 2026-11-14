@@ -19,8 +19,9 @@ import java.util.Locale;
 
 /**
  * Seul fichier qui touche au réseau. Il ne s'exécute que si le réglage INTERNET est sur OUI.
- * Trois sources, toutes gratuites et sans clé : un flux RSS (ProPublica par défaut),
- * l'endpoint public de graphiques de Yahoo Finance (cours, non officiel : il peut changer)
+ * Sources, toutes gratuites et sans clé : un flux RSS (ProPublica par défaut),
+ * l'endpoint public de graphiques de Yahoo Finance (cours, non officiel : il peut changer ;
+ * secours CoinGecko pour BTC / ETH et Frankfurter, taux BCE, pour EUR/USD)
  * et Open-Meteo (météo, open source).
  * Rien d'autre ne sort : ni liste d'applis, ni identifiant, ni réglage.
  */
@@ -175,14 +176,68 @@ final class Feeds {
 
     /** Renvoie « SYMBOLE|prix|variation en % » (variation depuis la clôture précédente). */
     static String quote(int i) throws Exception {
+        try {
+            return yahoo(i);
+        } catch (Exception e) {
+            // Yahoo a changé ou refuse : secours sans clé pour les symboles qui en ont un.
+            String url = fallbackUrl(i, System.currentTimeMillis());
+            if (url == null) {
+                throw e;
+            }
+            return fallback(i, http(url));
+        }
+    }
+
+    private static String yahoo(int i) throws Exception {
         String body = http("https://query1.finance.yahoo.com/v8/finance/chart/"
             + java.net.URLEncoder.encode(YAHOO[i], "UTF-8") + "?range=1d&interval=1d");
         JSONArray res = new JSONObject(body).getJSONObject("chart").getJSONArray("result");
         JSONObject meta = res.getJSONObject(0).getJSONObject("meta");
         double price = meta.getDouble("regularMarketPrice");
         double prev = meta.optDouble("chartPreviousClose", price);
-        double pct = prev == 0 ? 0 : (price - prev) / prev * 100.0;
+        return line(i, price, prev == 0 ? 0 : (price - prev) / prev * 100.0);
+    }
+
+    /** « SYMBOLE|prix|variation » : le format du cache c_quotes (lu par FeedText). */
+    static String line(int i, double price, double pct) {
         return SYMS[i] + "|" + fmt(price) + "|" + String.format(Locale.ROOT, "%.1f", pct);
+    }
+
+    /**
+     * Source de secours (gratuite, sans clé) si Yahoo échoue, ou null s'il n'y en a pas :
+     * CoinGecko pour BTC / ETH (variation sur 24 h), Frankfurter (taux BCE) pour EUR/USD
+     * (variation depuis le jour ouvré précédent). Actions et indices : pas de source libre fiable.
+     */
+    static String fallbackUrl(int i, long now) {
+        String s = SYMS[i];
+        if ("BTC".equals(s) || "ETH".equals(s)) {
+            return "https://api.coingecko.com/api/v3/simple/price?ids=" + ("BTC".equals(s) ? "bitcoin" : "ethereum")
+                + "&vs_currencies=usd&include_24hr_change=true";
+        }
+        if ("EUR/USD".equals(s)) {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return "https://api.frankfurter.dev/v1/" + f.format(new java.util.Date(now - 10L * 24 * 3600 * 1000))
+                + "..?base=EUR&symbols=USD";
+        }
+        return null;
+    }
+
+    private static String fallback(int i, String body) throws Exception {
+        JSONObject o = new JSONObject(body);
+        if ("EUR/USD".equals(SYMS[i])) {
+            JSONObject rates = o.getJSONObject("rates");
+            List<String> days = new ArrayList<String>();
+            for (java.util.Iterator<String> it = rates.keys(); it.hasNext();) {
+                days.add(it.next());
+            }
+            java.util.Collections.sort(days); // dates ISO : l'ordre alphabétique est l'ordre chronologique
+            double last = rates.getJSONObject(days.get(days.size() - 1)).getDouble("USD");
+            double prev = days.size() > 1 ? rates.getJSONObject(days.get(days.size() - 2)).getDouble("USD") : last;
+            return line(i, last, prev == 0 ? 0 : (last - prev) / prev * 100.0);
+        }
+        JSONObject coin = o.getJSONObject("BTC".equals(SYMS[i]) ? "bitcoin" : "ethereum");
+        return line(i, coin.getDouble("usd"), coin.optDouble("usd_24h_change", 0));
     }
 
     static String weather(int city) throws Exception {
