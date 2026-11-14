@@ -42,11 +42,21 @@ function findAdb() {
 function exec(args, opts = {}) {
   const adb = findAdb();
   if (!adb) throw new AdbError('ADB introuvable. Lance d\'abord setup.ps1 (installe les platform-tools officiels et vérifie leur signature). Pour prendre l\'adb du PATH : FREETV_ADB_FROM_PATH=1.');
-  const isJs = adb.endsWith('.js'); // faux adb des tests
-  const file = isJs ? process.execPath : adb;
-  const argv = isJs ? [adb, ...args] : args;
+  if (adb.endsWith('.js')) {
+    // Faux adb des tests : chargé dans ce processus (un processus Node par commande rendait
+    // les tests très lents). Même résultat que s'il était lancé comme programme.
+    return new Promise((resolve) => setImmediate(() => {
+      try {
+        const r = require(adb).run(args.map(String));
+        const out = opts.binary ? Buffer.from(r.out) : String(r.out);
+        resolve({ code: r.code, out, err: '', timedOut: false });
+      } catch (e) {
+        resolve({ code: 1, out: opts.binary ? Buffer.alloc(0) : '', err: String(e && e.message), timedOut: false });
+      }
+    }));
+  }
   return new Promise((resolve) => {
-    execFile(file, argv, {
+    execFile(adb, args, {
       timeout: opts.timeout || 20000,
       maxBuffer: 64 * 1024 * 1024,
       windowsHide: true,

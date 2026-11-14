@@ -1,9 +1,11 @@
 'use strict';
 // Faux binaire adb : simule une Xiaomi Mi TV (Android 10) pour tester sans matériel.
 // L'état est conservé dans le fichier indiqué par FREETV_MOCK_STATE.
+// Deux façons de l'appeler : comme un programme (node mock-adb.js devices), ou chargé dans le
+// processus des tests par src/adb.js (run(args)) : bien plus rapide qu'un processus Node par commande.
 const fs = require('node:fs');
 
-const FILE = process.env.FREETV_MOCK_STATE;
+const file = () => process.env.FREETV_MOCK_STATE;
 const SERIAL = '192.168.1.50:5555';
 
 function fresh() {
@@ -23,15 +25,14 @@ function fresh() {
     calls: [],
   };
 }
-const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return fresh(); } };
-const save = (s) => {
+const load = () => { try { return JSON.parse(fs.readFileSync(file(), 'utf8')); } catch { return fresh(); } };
+const save = (s, before) => {
   const next = JSON.stringify(s);
-  if (next === BEFORE) return;
-  const tmp = FILE + "." + process.pid + ".tmp";
+  if (next === before) return;
+  const tmp = file() + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp, next);
-  for (let i = 0; i < 20; i++) { try { fs.renameSync(tmp, FILE); return; } catch { /* lecteur concurrent : on retente */ } }
+  for (let i = 0; i < 20; i++) { try { fs.renameSync(tmp, file()); return; } catch { /* lecteur concurrent : on retente */ } }
 };
-let BEFORE = "";
 const READ_ONLY = /^(getprop|cat |df |top |getenforce|pm list|settings get|cmd package (query|resolve)|dumpsys|appops|ping )/;
 
 const PROPS = {
@@ -102,10 +103,10 @@ function one(s, cmd) {
   return `/system/bin/sh: ${cmd.split(' ')[0]}: not found`;
 }
 
-function main() {
-  const args = process.argv.slice(2);
+/** Exécute une commande adb simulée. Renvoie { code, out } ; out est un Buffer pour exec-out. */
+function run(args) {
   const s = load();
-  BEFORE = JSON.stringify(s);
+  const before = JSON.stringify(s);
   let out = '';
   let code = 0;
   if (args[0] === 'devices') {
@@ -117,7 +118,7 @@ function main() {
   } else if (args[0] === 'pair') {
     out = `Successfully paired to ${args[1]}`;
   } else if (args[0] === '-s' && args[2] === 'shell') {
-    if (!args[3].split(";").every((c) => READ_ONLY.test(c.trim()))) s.calls.push(args[3]);
+    if (!args[3].split(';').every((c) => READ_ONLY.test(c.trim()))) s.calls.push(args[3]);
     out = args[3].split(';').map((c) => one(s, c.trim())).join('\n');
   } else if (args[0] === '-s' && args[2] === 'install') {
     if (!s.third.includes('dev.freetv.launcher')) s.third.push('dev.freetv.launcher');
@@ -126,13 +127,19 @@ function main() {
     s.third = s.third.filter((p) => p !== args[3]); out = 'Success';
   } else if (args[0] === '-s' && args[2] === 'exec-out') {
     // PNG 1x1 valide
-    process.stdout.write(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==', 'base64'));
-    save(s); return;
+    save(s, before);
+    return { code: 0, out: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==', 'base64') };
   } else if (args[0] === '-s' && args[2] === 'reboot') {
     out = '';
   } else { out = 'mock-adb: commande inconnue'; code = 1; }
-  save(s);
-  process.stdout.write(out + '\n');
-  process.exitCode = code;
+  save(s, before);
+  return { code, out: out + '\n' };
 }
-main();
+
+module.exports = { run };
+
+if (require.main === module) {
+  const r = run(process.argv.slice(2));
+  process.stdout.write(r.out);
+  process.exitCode = r.code;
+}
