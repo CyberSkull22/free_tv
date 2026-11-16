@@ -76,7 +76,7 @@ const routes = {
   'GET /api/device': async () => { const i = await device.info(await target()); delete i.props; return i; },
 
   'GET /api/debloat': async () => debloat.scan(await target()),
-  'POST /api/debloat/apply': async (b) => debloat.apply(await target(), Array.isArray(b.pkgs) ? b.pkgs : [], { confirm: Array.isArray(b.confirm) ? b.confirm : [] }),
+  'POST /api/debloat/apply': async (b) => debloat.apply(await target(), Array.isArray(b.pkgs) ? b.pkgs : [], { confirm: Array.isArray(b.confirm) ? b.confirm : [], acceptUntested: b.acceptUntested === true }),
   'POST /api/debloat/enable': async (b) => debloat.enable(await target(), Array.isArray(b.pkgs) ? b.pkgs : []),
 
   'GET /api/tweaks': async () => {

@@ -92,6 +92,8 @@ async function capture(serial, label = '') {
   const [info, pkgs, home, vals, id] = await Promise.all([
     device.info(serial), device.packages(serial), homeComp(serial), tweaks.readSettings(serial, SETTINGS), tvId(serial),
   ]);
+  // Une TV muette (coupure, adb qui répond « offline ») donne une liste vide : jamais une sauvegarde « d'origine » vide.
+  if (!pkgs.all.size) throw new Error('La TV n\'a rien répondu (liste de paquets vide) : connexion perdue ?');
   const packages = {};
   for (const p of [...pkgs.all].sort()) packages[p] = pkgs.disabled.has(p) ? 'disabled' : 'enabled';
   return {
@@ -292,7 +294,7 @@ async function restore(serial, snap, { dryRun = false, force = false } = {}) {
   }
   if (before.toDisable.length) {
     // Ce sont des choix que l'utilisateur avait déjà faits : pas de nouvelle confirmation, mais les garde-fous durs restent.
-    const r = await debloat.apply(serial, before.toDisable, { confirm: before.toDisable, noSnapshot: true, action: 'sync' });
+    const r = await debloat.apply(serial, before.toDisable, { confirm: before.toDisable, noSnapshot: true, action: 'sync', acceptUntested: true });
     for (const x of r.results) log.push({ what: x.pkg, ok: ['disabled', 'already'].includes(x.status), detail: x.status + (x.detail ? ` — ${x.detail}` : '') });
   }
   return { before, after: await diff(serial, snap), log };

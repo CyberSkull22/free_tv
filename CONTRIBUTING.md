@@ -25,7 +25,8 @@ Pour piloter une vraie TV, il faut ADB : `setup.ps1` sous Windows, ou `FREETV_AD
 | `src/adb.js` | Seul module qui lance `adb` |
 | `src/debloat.js` | Scan, profils, garde-fous (`CORE_RE` : ce qui n'est jamais désactivé) |
 | `src/tweaks.js`, `security.js`, `perf.js`, `apps.js`, `streaming.js`, `updates.js` | Un module par onglet |
-| `src/journal.js`, `src/snapshot.js` | Journal d'annulation, sauvegardes complètes |
+| `src/journal.js`, `src/snapshot.js`, `src/vault.js` | Journal d'annulation, sauvegardes complètes, coffre chiffré pour les copies hors du PC |
+| `data/devices.json` | Appareils essayés pour de vrai (sinon `debloat` exige `--force`) : une ligne seulement après un essai complet |
 | `data/packages.json` | **La base des paquets** : c'est là qu'on contribue le plus souvent |
 | `test/mock-adb.js` | Faux `adb` (TV Xiaomi simulée) utilisé par les tests et la démo |
 | `launcher/` | Launcher Android en Java pur, sans Gradle (`launcher/build.ps1`) |

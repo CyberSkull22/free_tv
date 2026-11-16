@@ -420,8 +420,15 @@ const VIEWS = {
         if (!confirm(`ATTENTION — ces paquets demandent une confirmation :\n\n${risky.map((c) => `• ${c.label} : ${c.confirm}`).join('\n')}\n\nLes désactiver quand même ?`)) return;
         confirmed = risky.map((c) => c.pkg);
       }
-      const r = await run('', () => api('/api/debloat/apply', { pkgs: [...sel], confirm: confirmed }));
+      // Appareil jamais essayé sur du vrai matériel : confirmation nommée avant de continuer.
+      let untested = false;
+      if (d.validated && !d.validated.ok) {
+        if (!confirm(`APPAREIL NON VALIDÉ — ${d.validated.name}\n\nFREE_TV n'a jamais été essayé sur ce modèle (seul le faux ADB des tests). Les garde-fous restent actifs et tout est annulable, mais fais d'abord une sauvegarde (onglet BACKUP) et garde la télécommande à portée.\n\nContinuer quand même ?`)) return;
+        untested = true;
+      }
+      const r = await run('', () => api('/api/debloat/apply', { pkgs: [...sel], confirm: confirmed, acceptUntested: untested }));
       if (!r) return;
+      if (r.warning) log(r.warning, true);
       r.results.forEach((x) => log(`${x.pkg} : ${x.status}${x.detail ? ' — ' + x.detail : ''}`, !['disabled', 'already'].includes(x.status)));
       log(`${r.results.filter((x) => x.status === 'disabled').length} paquet(s) désactivé(s).${r.journal ? ' Journal : ' + r.journal : ''}`);
       go('debloat');

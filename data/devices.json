@@ -1,0 +1,6 @@
+{
+  "_doc": "Appareils sur lesquels FREE_TV a vraiment tourné (essai réel, pas seulement le faux ADB). Sur un autre appareil, « debloat » exige --force (CLI) ou une confirmation (tableau de bord). Ajouter une ligne seulement après un essai complet : debloat, redémarrage, Home, HDMI, UNDO.",
+  "validated": [
+    { "brandKey": "tcl", "android": "9", "note": "TCL UnionTV, Android TV 9 : essai réel du 2026-11-13, annulation (UNDO) vérifiée le 2026-11-14" }
+  ]
+}

@@ -99,6 +99,21 @@ remplacé : `freetv check` le montre (et signale le changement de firmware depui
 `freetv sync` réapplique ton nettoyage et écrit un rapport avant / après dans `backups/reports/`. Pour installer un firmware
 alors que l'updater est coupé : `updates --allow`, mise à jour, redémarrage, puis `sync`.
 
+**Copies hors du PC : le coffre.** Un dépôt GitHub privé ne protège pas contre un compte volé, et
+sauvegardes, `launcher\keystore\` et clé de signature y valent chacune un accès ou une signature. Chiffre
+avant de pousser, jamais après :
+
+```powershell
+.\freetv.cmd vault seal backups launcher\keystore --out secrets.fvault   # phrase de passe : 12 caractères minimum
+.\freetv.cmd vault open secrets.fvault --to restauration                   # rien n'est écrasé sans --overwrite
+```
+
+AES-256-GCM, clé dérivée par scrypt, noms de fichiers chiffrés aussi, extraction refusée hors du dossier
+cible. Une mauvaise phrase de passe et un fichier modifié donnent le même refus. **Il n'y a aucune récupération
+possible** si tu perds la phrase : garde-la dans un gestionnaire de mots de passe, pas dans le même dépôt.
+Pousser un `.fvault` n'efface pas l'historique Git : une copie en clair déjà poussée reste lisible dans les
+anciens commits. Les fichiers locaux de `backups\` restent en clair sur le disque (active BitLocker).
+
 **Mises à jour de FREE_TV.** `freetv update` récupère le code et les nouvelles listes de paquets
 (avance rapide seulement, refusé s'il y a des modifications locales). Le dernier commit distant doit
 être signé par une clé listée dans `allowed_signers` (ou du trousseau GPG local) : un dépôt piraté ne
@@ -205,6 +220,12 @@ est installé.
   l'état d'origine est écrite avant le premier changement, quel qu'il soit (debloat, réglages, DNS,
   verrouillage ADB, installation / désinstallation d'appli, `streaming --fix`, `updates --allow`, `sync`).
   Si elle échoue, rien n'est envoyé à la TV.
+- **Appareil jamais essayé** : `debloat` exige `--force` (CLI) ou une confirmation (tableau de bord) sur un
+  modèle absent de `data/devices.json`, c'est-à-dire tout sauf ce qui a vraiment tourné. `--yes` ne remplace pas
+  `--force`. Pour ajouter un appareil : un essai complet (debloat, redémarrage, Home, HDMI, UNDO), puis une ligne dans ce fichier.
+- **Coupure en cours d'opération** : si la TV lâche en plein lot, le debloat relit l'état réel ; ce qu'il ne peut
+  pas vérifier est marqué « incertain » et mis au journal par précaution (réactiver un paquet actif est sans effet).
+  Une TV muette n'écrit jamais de sauvegarde « d'origine » vide.
 - **Garde-fous souples** : applis de streaming et services de mise à jour ne se désactivent qu'avec
   une confirmation explicite, jamais via un profil.
 - **Tableau de bord** : écoute uniquement sur 127.0.0.1, en-tête Host vérifié. Le jeton aléatoire
@@ -235,6 +256,8 @@ le nettoyage, réinstaller le launcher.
 - Les listes de paquets (`data/packages.json`) couvrent le socle Google et Xiaomi, Sony,
   Philips, TCL, Fire TV, Shield. Pour les autres marques, les listes communautaires (CleanYourTV,
   127 marques) et la section « À vérifier » de DEBLOAT donnent des pistes, sans jamais rien cocher d'office.
+- Un seul appareil est validé sur du vrai matériel : TCL UnionTV, Android 9 (`data/devices.json`). Les autres
+  passent par `--force`.
 - Samsung (Tizen), LG (webOS), Roku et Hisense VIDAA ne sont pas des Android TV : pas d'ADB.
 
 ## Tests

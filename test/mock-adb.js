@@ -54,7 +54,8 @@ function one(s, cmd) {
   const brief = (table) => Object.entries(table).filter(([p]) => enabled(p)).map(([p, c]) => `priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n${p}/${c}`).join('\n');
   let m;
   // Numéro de série matériel : absent par défaut (comme certaines box), fixé par FREETV_MOCK_SERIALNO.
-  const props = { ...PROPS, ...(process.env.FREETV_MOCK_SERIALNO ? { 'ro.serialno': process.env.FREETV_MOCK_SERIALNO } : {}) };
+  // FREETV_MOCK_PROPS : JSON qui remplace des propriétés (autre marque, autre version d'Android).
+  const props = { ...PROPS, ...(process.env.FREETV_MOCK_SERIALNO ? { 'ro.serialno': process.env.FREETV_MOCK_SERIALNO } : {}), ...JSON.parse(process.env.FREETV_MOCK_PROPS || '{}') };
   if ((m = cmd.match(/^echo (\S+)$/))) return m[1];
   if (cmd === 'getprop') return Object.entries(props).map(([k, v]) => `[${k}]: [${v}]`).join('\n');
   if ((m = cmd.match(/^getprop ([\w.]+)$/))) return props[m[1]] || '';
@@ -76,6 +77,8 @@ function one(s, cmd) {
   if ((m = cmd.match(/^pm disable-user --user 0 (\S+)$/))) {
     if (!all().includes(m[1])) return `Error: Unknown package: ${m[1]}`;
     if (!s.disabled.includes(m[1])) s.disabled.push(m[1]);
+    // Coupure simulée : la connexion tombe après N changements d'état réussis (dropAfterChanges).
+    if (typeof s.dropAfterChanges === 'number' && --s.dropAfterChanges <= 0) s.cutNext = true;
     return `Package ${m[1]} new state: disabled-user`;
   }
   if ((m = cmd.match(/^pm enable --user 0 (\S+)$/))) {
@@ -111,16 +114,32 @@ function run(args) {
   let out = '';
   let code = 0;
   if (args[0] === 'devices') {
-    out = `List of devices attached\n${s.connected ? `${SERIAL}\t${s.authorized ? 'device' : 'unauthorized'} product:tarzan model:MiTV_MOOQ1 device:tarzan transport_id:1\n` : ''}`;
+    out = `List of devices attached\n${s.connected && !s.offline ? `${SERIAL}\t${s.authorized ? 'device' : 'unauthorized'} product:tarzan model:MiTV_MOOQ1 device:tarzan transport_id:1\n` : ''}`;
   } else if (args[0] === 'connect') {
-    s.connected = true; out = `connected to ${args[1]}`;
+    s.connected = true; s.offline = false; out = `connected to ${args[1]}`;
   } else if (args[0] === 'disconnect') {
     s.connected = false; out = `disconnected ${args[1]}`;
   } else if (args[0] === 'pair') {
     out = `Successfully paired to ${args[1]}`;
   } else if (args[0] === '-s' && args[2] === 'shell') {
-    if (!args[3].split(';').every((c) => READ_ONLY.test(c.trim()))) s.calls.push(args[3]);
-    out = args[3].split(';').map((c) => one(s, c.trim().replace(/ 2>&1$/, ''))).join('\n');
+    if (s.offline) {
+      out = 'error: device offline'; code = 1;
+    } else {
+      // Les commandes s'exécutent une à une : si la connexion tombe en route, le reste n'est jamais exécuté
+      // et la sortie est tronquée, comme avec un vrai adb sur un Wi-Fi capricieux.
+      const cmds = args[3].split(';');
+      const outs = [];
+      let ran = 0;
+      for (const c of cmds) {
+        if (s.cutNext && /^pm /.test(c.trim())) { s.offline = true; s.cutNext = false; break; }
+        outs.push(one(s, c.trim().replace(/ 2>&1$/, '')));
+        ran++;
+      }
+      const executed = cmds.slice(0, ran);
+      if (!executed.every((c) => READ_ONLY.test(c.trim()))) s.calls.push(executed.join(';'));
+      out = outs.join('\n');
+      if (s.offline) code = 1;
+    }
   } else if (args[0] === '-s' && args[2] === 'install') {
     if (!s.third.includes('dev.freetv.launcher')) s.third.push('dev.freetv.launcher');
     out = 'Performing Streamed Install\nSuccess';
@@ -137,7 +156,7 @@ function run(args) {
   return { code, out: out + '\n' };
 }
 
-module.exports = { run };
+module.exports = { run, fresh };
 
 if (require.main === module) {
   const r = run(process.argv.slice(2));
