@@ -1,5 +1,7 @@
 'use strict';
-const { sh } = require('./adb');
+const fs = require('node:fs');
+const path = require('node:path');
+const { sh, ROOT } = require('./adb');
 
 function parseProps(out) {
   const props = {};
@@ -73,6 +75,23 @@ async function info(serial) {
   };
 }
 
+// Appareils validés sur du vrai matériel (data/devices.json). FREETV_DEVICES : autre fichier, pour les tests.
+function loadValidated() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(process.env.FREETV_DEVICES || path.join(ROOT, 'data', 'devices.json'), 'utf8'));
+    return Array.isArray(raw.validated) ? raw.validated : [];
+  } catch { return []; }
+}
+
+/** Cet appareil (marque + version d'Android) a-t-il déjà été essayé pour de vrai ? */
+function validation(props) {
+  const brandKeyOf = brandKey(props);
+  const major = String(parseInt(props['ro.build.version.release'] || '', 10) || '');
+  const hit = loadValidated().find((v) => v.brandKey === brandKeyOf && String(v.android) === major) || null;
+  const name = `${props['ro.product.brand'] || '?'} ${props['ro.product.model'] || '?'} (Android ${props['ro.build.version.release'] || '?'})`;
+  return { ok: !!hit, name, note: hit ? hit.note || '' : '' };
+}
+
 const strip = (out) => out.split('\n').map((l) => l.trim().replace(/^package:/, '')).filter((l) => /^[\w.]+$/.test(l));
 
 async function packages(serial) {
@@ -90,4 +109,4 @@ async function packages(serial) {
   };
 }
 
-module.exports = { info, props, packages, brandKey, brandId, parseProps, BRANDS };
+module.exports = { validation, loadValidated, info, props, packages, brandKey, brandId, parseProps, BRANDS };

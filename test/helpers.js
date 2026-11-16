@@ -13,6 +13,10 @@ process.env.FREETV_ADB = path.join(__dirname, 'mock-adb.js');
 process.env.FREETV_MOCK_STATE = path.join(tmp, 'state.json');
 process.env.FREETV_BACKUPS = path.join(tmp, 'backups');
 process.env.FREETV_DNS_WAIT = '1';
+// Appareils « validés » de test : le faux Xiaomi (Android 10) passe le garde-fou des appareils non essayés.
+// Les tests de ce garde-fou changent de marque avec FREETV_MOCK_PROPS.
+process.env.FREETV_DEVICES = path.join(tmp, 'devices.json');
+fs.writeFileSync(process.env.FREETV_DEVICES, JSON.stringify({ validated: [{ brandKey: 'xiaomi', android: '10', note: 'faux ADB des tests' }] }));
 // Listes communautaires de test (format de tools/import-cleanyourtv.js), au lieu de data/community.json.
 const { parseList, build } = require('../tools/import-cleanyourtv');
 process.env.FREETV_COMMUNITY = path.join(tmp, 'community.json');

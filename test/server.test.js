@@ -66,7 +66,7 @@ test('CLI : options, alias, suggestions', () => {
   assert.deepEqual(parseArgs(['enable', '--', '--bizarre']).pos, ['--bizarre']);
   assert.throws(() => parseArgs(['deblot']), (e) => e instanceof UsageError && /debloat/.test(e.message));
   assert.throws(() => parseArgs(['dns', '--forc']), /--force/);
-  assert.throws(() => parseArgs(['debloat', '--force']), UsageError, 'option d\'une autre commande refusée');
+  assert.throws(() => parseArgs(['status', '--force']), UsageError, 'option d\'une autre commande refusée');
   assert.throws(() => parseArgs(['backup', '--out']), /attend une valeur/);
   assert.throws(() => parseArgs(['check', '--report=oui']), /ne prend pas de valeur/);
   assert.equal(suggest('blanced', ['light', 'balanced', 'max']), 'balanced');
@@ -80,4 +80,9 @@ test('CLI : chaque commande a une description et une fonction', () => {
     assert.ok(c.desc, `${name} : description manquante`);
     assert.ok(src.includes(`async ${name}(`), `${name} : fonction manquante dans commands`);
   }
+});
+
+test('CLI : debloat accepte --force (appareil non validé), pas --yes à la place', () => {
+  const { parseArgs } = require('../src/cli');
+  assert.deepEqual(parseArgs(['debloat', 'max', '--force']).opts, { force: true });
 });

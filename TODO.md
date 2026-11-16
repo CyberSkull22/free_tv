@@ -33,6 +33,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] Onglet PERF : diagnostic de lenteur, noter les chiffres avant
 - [x] DEBLOAT fait le 2026-11-13 : 17 paquets, niveau MAX (pubs, traceurs, bloatware, Assistant)
 - [ ] Vérifier à la main que tout marche après redémarrage (touche Home, HDMI, réglages)
+- [ ] Vérifier que `freetv debloat` ne demande **pas** `--force` sur la TCL (validée dans `data/devices.json` : marque `tcl` + Android 9) et qu'il le demande bien sur toute autre TV ; ajouter une ligne dans `data/devices.json` pour chaque nouvelle TV après un essai complet
 - [x] Tester `UNDO` : `com.tcl.usercenter` désactivé puis restauré le 2026-11-14
 - [x] `check` / `sync` : la TV correspond à la sauvegarde (rapports dans `backups/reports/`)
 - [x] Les sauvegardes suivent la TV par numéro de série, plus par IP (`original-sn_…json`)
@@ -95,22 +96,27 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 ## 8. Git et GitHub
 
 - [x] Deux commits locaux sur `main`
-- [ ] **Pousser `main` vers `origin`** (`https://github.com/CyberSkull22/free_tv.git`) : rien n'y est encore, `freetv update` ne peut donc rien récupérer
+- [x] `main` est sur `origin` (`https://github.com/CyberSkull22/free_tv.git`), vérifié le 2026-11-16 (même commit que le local)
 - [x] `design-lab/` ajouté au dépôt
 - [x] Vérifier que `backups/`, `vendor/`, `launcher/keystore/` restent bien hors dépôt (`.gitignore` OK)
-- [ ] Tester `.\freetv.cmd update` une fois le dépôt poussé
+- [ ] Tester `.\freetv.cmd update` (le dépôt est poussé) : il refuse tout commit non signé par `allowed_signers`. Les commits faits depuis le cloud (sessions Claude Code) ne sont **pas** signés : les re-signer sur le PC avant de les fusionner dans `main` (`git rebase --exec "git commit --amend --no-edit -S" origin/main`), sinon `update` les refusera
 - [x] CI : `npm run check` + `npm test` (Windows / Linux, Node 18 et 22) et compilation du launcher (`javac` + `d8`)
 - [x] Workflow de release : étiquette `vX.Y.Z` → zip du toolkit + SHA-256 (pas d'APK : chacun signe le sien)
 - [x] Signature des commits : clé SSH `~/.ssh/freetv_signing`, dans `allowed_signers`, Git signe tout automatiquement (2026-11-14)
 - [x] Sauvegarder `C:\Users\Eleve\.ssh\freetv_signing` hors du PC : dans `free_tv-secrets` (2026-11-14, copie vérifiée)
+- [ ] **Chiffrer `free_tv-secrets`** (action manuelle) : ce dépôt est sur le même compte GitHub que le code, donc un compte volé donne la clé de signature (que `freetv update` accepte) et le keystore du launcher.
+  1. `.\freetv.cmd vault seal backups launcher\keystore %USERPROFILE%\.ssh\freetv_signing --out secrets.fvault` (phrase de passe dans un gestionnaire de mots de passe, pas dans le dépôt)
+  2. `.\freetv.cmd vault open secrets.fvault --to test-restauration` : vérifier que tout se relit
+  3. dans `free_tv-secrets`, ne garder que `secrets.fvault` ; **l'historique Git garde les anciens fichiers en clair** : supprimer le dépôt et le recréer avec le seul `.fvault`
+  4. considérer la clé de signature comme exposée tant qu'elle a été en clair sur GitHub : en générer une nouvelle, la mettre dans `allowed_signers`, retirer l'ancienne (le keystore du launcher, lui, ne peut pas changer sans désinstaller le launcher : à arbitrer)
 - [ ] Ne jamais rendre `free_tv-secrets` public ; idéalement une 2e copie hors ligne (clé USB) au cas où le compte GitHub serait perdu
-- [ ] Ajouter une phrase de passe à la clé : `ssh-keygen -p -f ~/.ssh/freetv_signing`
+- [ ] Ajouter une phrase de passe à la clé : `ssh-keygen -p -f ~/.ssh/freetv_signing` (2 minutes : à faire avant tout le reste de cette section)
 - [ ] Badge « Verified » : GitHub > Settings > SSH and GPG keys > New SSH key, type **Signing Key**, coller `freetv_signing.pub`
 
 ## 9. Sauvegardes et sécurité
 
 - [x] Copier `backups\snapshots\original-<tv>.json` à un endroit sûr dès qu'il existe : dans `free_tv-secrets`
-- [ ] Après chaque nouvelle sauvegarde de la TV : recopier `backups\` dans `free_tv-secrets` et pousser (commande dans son README)
+- [ ] Après chaque nouvelle sauvegarde de la TV : refaire `freetv vault seal backups … --out secrets.fvault` et pousser le `.fvault` (jamais le dossier en clair)
 - [ ] Prendre un `freetv backup` avant chaque mise à jour système de la TV
 - [ ] Après chaque mise à jour système : `freetv check`, puis `freetv sync` si ça a dérivé
 - [ ] Fin de session : `Verrouiller ADB` (onglet SECURITY)
@@ -128,8 +134,8 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] Garde-fous sur les données (`test/data.test.js`) et cohérence du tableau de bord (`test/ui.test.js`)
 - [x] README en anglais (`README.en.md`)
 - [x] Tests découpés par domaine (`test/device`, `debloat`, `tweaks`, `snapshot`, `server` + `helpers.js` commun)
-- [ ] Ajouter une note aux 10 paquets « caution » / « expert » qui n'en ont pas dans `data/packages.json` (ex. `com.tcl.guard`, `org.droidtv.nettv`)
-- [ ] Couvrir d'autres cas dans les tests : paquets de marque inconnue, TV qui se déconnecte en cours d'opération
+- [x] Notes des paquets « caution » / « expert » : les 29 en ont une, et `test/data.test.js` l'exige (vérifié le 2026-11-16 ; la ligne d'origine était périmée)
+- [x] Tests : appareil de marque inconnue (`--force` / `acceptUntested`), TV injoignable, TV qui lâche en plein lot, TV muette sans sauvegarde d'origine vide (`test/safety.test.js`, 2026-11-16)
 - [ ] Faire du dossier un lanceur plus simple (raccourci bureau pour `freetv.cmd`)
 - [ ] Compléter la section « Limites connues » du README avec ce qu'on apprend sur la vraie TV
 

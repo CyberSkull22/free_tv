@@ -51,6 +51,7 @@ const COMMANDS = {
   status: { group: 'connexion', args: '', desc: 'infos appareil (modèle, Android, RAM, stockage)' },
   scan: { group: 'nettoyage', args: '', desc: 'liste ce qui peut être désactivé, avec les profils' },
   debloat: { group: 'nettoyage', args: '[light|balanced|max]', desc: 'désactive pubs, traceurs, bloatware (défaut : balanced)',
+    flags: { force: { type: 'bool', desc: 'continuer sur un appareil jamais essayé sur du vrai matériel (voir data/devices.json)' } },
     more: 'Rien n\'est désinstallé. Chaque passage écrit un journal : freetv restore pour annuler.' },
   why: { group: 'nettoyage', args: '<paquet>', desc: 'que fait ce paquet, qui le désactive (base FREE_TV et listes CleanYourTV)', min: 1,
     flags: { all: { type: 'bool', desc: 'lister tous les modèles, pas seulement les 15 premiers' }, brand: { type: 'string', desc: 'marque à mettre en avant (défaut : celle de la TV connectée, sinon aucune)' } },
@@ -77,6 +78,9 @@ const COMMANDS = {
     flags: { allow: { type: 'bool', desc: 'réactive les services de mise à jour coupés' } } },
   update: { group: 'base', args: '', desc: 'met à jour FREE_TV lui-même (git pull --ff-only, commit signé exigé)',
     flags: { check: { type: 'bool', desc: 'vérifie seulement' }, 'allow-unsigned': { type: 'bool', desc: 'accepter un commit distant non signé (déconseillé)' } } },
+  vault: { group: 'sauvegarde', args: '<seal|open> <chemin...>', desc: 'coffre chiffré pour les copies hors du PC', min: 2,
+    flags: { out: { type: 'string', desc: 'seal : fichier .fvault à écrire' }, to: { type: 'string', desc: 'open : dossier où extraire' }, overwrite: { type: 'bool', desc: 'open : écraser les fichiers existants' } },
+    more: 'seal : freetv vault seal backups launcher\\keystore --out secrets.fvault   open : freetv vault open secrets.fvault --to restauration\n  Chiffrement AES-256-GCM, clé dérivée par scrypt. Phrase de passe : 12 caractères minimum, saisie masquée (ou FREETV_VAULT_PASS).' },
   lock: { group: 'base', args: '', desc: 'coupe le débogage ADB (fin de session)' },
   help: { group: 'base', args: '[commande]', desc: 'aide générale ou d\'une commande' },
   version: { group: 'base', args: '', desc: 'affiche la version' },
@@ -269,9 +273,14 @@ const commands = {
     if (s.suspects.length) { console.log('\n  À vérifier (nom évocateur, inconnu des listes)'); s.suspects.forEach(line); }
     for (const [id, p] of Object.entries(s.profiles)) console.log(`\n  ${id.padEnd(9)} ${p.pkgs.length} paquet(s) — ${p.desc}`);
   },
-  async debloat([profile = 'balanced']) {
+  async debloat([profile = 'balanced'], o) {
     const target = await serial();
     const s = await debloat.scan(target);
+    // --yes ne suffit pas ici : ce n'est pas une confirmation de routine, l'appareil est inconnu.
+    if (!s.validated.ok && !o.force) {
+      throw new UsageError(`Appareil non validé : ${s.validated.name}. FREE_TV n'a jamais été essayé sur ce modèle (seul le faux ADB des tests). `
+        + 'Fais d\'abord « freetv backup », garde la télécommande à portée, puis relance avec --force. Appareils validés : data/devices.json.');
+    }
     const p = s.profiles[profile];
     if (!p) {
       const sg = suggest(profile, Object.keys(s.profiles));
@@ -282,8 +291,9 @@ const commands = {
     if (!(await confirm('Désactiver ?'))) return console.log('  Annulé.');
     const bar = require('./progress').create({ title: `DEBLOAT ${profile.toUpperCase()}`, target, total: p.pkgs.length });
     bar.start();
-    const r = await debloat.apply(target, p.pkgs, { onProgress: bar.update });
+    const r = await debloat.apply(target, p.pkgs, { onProgress: bar.update, acceptUntested: Boolean(o.force) });
     bar.finish(r.results);
+    if (r.warning) console.log(`\n  ${MARK.warn} ${r.warning}`);
     if (r.journal) console.log(`\n  Annulable avec : freetv restore ${r.journal}`);
   },
   async why([pkg], o) {
@@ -443,6 +453,22 @@ const commands = {
     if (o.all && !(await confirm(`Annuler ${files.length} changement(s) ?`))) return console.log('  Annulé.');
     const s = await serial();
     for (const f of files) for (const l of await journal.restore(s, f)) console.log(`  ${l.ok ? MARK.ok : MARK.bad} ${l.what}`);
+  },
+  async vault([action, ...paths], o) {
+    const vault = require('./vault');
+    if (action === 'seal') {
+      if (!o.out) throw new UsageError('--out <fichier.fvault> est obligatoire.');
+      const pass = await vault.readSecret('  Phrase de passe : ');
+      if (!process.env.FREETV_VAULT_PASS && pass !== await vault.readSecret('  Encore une fois : ')) throw new Error('Les deux phrases ne correspondent pas.');
+      const r = vault.seal(paths, o.out, pass);
+      console.log(`  ${MARK.ok} ${r.files} fichier(s) chiffrés dans ${o.out} (${r.bytes} octets).`);
+      console.log(DIM('  Garde la phrase de passe ailleurs que sur ce PC : sans elle, le coffre est perdu. Supprime ensuite les copies en clair poussées sur GitHub.'));
+    } else if (action === 'open') {
+      if (paths.length !== 1) throw new UsageError('Usage : freetv vault open <fichier.fvault> --to <dossier>');
+      if (!o.to) throw new UsageError('--to <dossier> est obligatoire (rien n\'est extrait par défaut).');
+      const written = vault.open(paths[0], o.to, await vault.readSecret('  Phrase de passe : '), { overwrite: Boolean(o.overwrite) });
+      console.log(`  ${MARK.ok} ${written.length} fichier(s) extraits dans ${o.to}.`);
+    } else throw new UsageError('Action inconnue. Usage : freetv vault seal|open …');
   },
   async lock() {
     if (!(await confirm('Couper le débogage ADB ? FREE_TV sera déconnecté.'))) return console.log('  Annulé.');

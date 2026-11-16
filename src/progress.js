@@ -32,6 +32,7 @@ const STATUS = {
   'needs-confirm': { tag: 'IGNORÉ',     col: Y,  mark: '[?]' },
   failed:          { tag: 'ÉCHEC',      col: R,  mark: '[x]' },
   rolledback:      { tag: 'RESTAURÉ',   col: Y,  mark: '[<]' },
+  uncertain:       { tag: 'INCERTAIN',  col: R,  mark: '[~]' },
 };
 
 // Révèle le nom du paquet caractère par caractère, le reste en bruit « déchiffrement ».
@@ -128,7 +129,7 @@ function create({ title, target, total }) {
       if (TTY) process.stdout.write('\x1b[?25h');
       const n = (k) => results.filter((x) => x.status === k).length;
       const ok = n('disabled');
-      const bad = n('failed');
+      const bad = n('failed') + n('uncertain');
       const banner = bad ? R(' ACCÈS PARTIEL ') : ok ? INV(' ACCÈS AUTORISÉ ') : Y(' RIEN DE CHANGÉ ');
       console.log([
         '',

@@ -13,6 +13,13 @@
 > reste la référence pour les valider. Côté PC : `check` signale le changement de firmware, `check --report` et
 > `sync` écrivent un rapport daté.
 
+> **Mise à jour du 2026-11-16 (nettoyage du cahier)** : section 18 (véritable OS) réduite à une note « hors périmètre »
+> (une cinquantaine de cases `[SYSTEM]` qu'un launcher APK ne pourra jamais cocher) ; la vérification des signatures de
+> `freetv update` (déjà faite dans `src/selfupdate.js`, clés dans `allowed_signers`) est retirée de la liste ; le choix
+> « plusieurs langues » passe de `[MUST]` à `[COULD]` (outil personnel en français) ; le garde-fou « appareil non testé »
+> (`data/devices.json`, `--force`), la reprise après coupure de la TV en plein debloat et le coffre chiffré
+> `freetv vault` (copies hors du PC) sont écrits et testés contre le faux ADB, pas encore sur une vraie TV.
+
 ## 1. Objectif du projet
 
 Développer un environnement Android TV personnalisé, similaire à CleanYourTV, permettant de remplacer l'expérience d'accueil constructeur, de simplifier l'utilisation du téléviseur, de gérer les applications, de nettoyer le système et de conserver les fonctionnalités natives d'Android TV.
@@ -169,8 +176,8 @@ La version Android et le correctif de sécurité s'affichent déjà dans le tabl
 # 12. Confidentialité et sécurité
 
 - [ ] [SHOULD] Gérer l'identifiant publicitaire (lien direct depuis le launcher ; le réglage reste manuel, non automatisable).
-- [ ] [MUST] Vérifier les signatures des mises à jour du projet (`freetv update` fait un `git pull` sans vérification de signature des commits).
-- [ ] [MUST] Protéger les sauvegardes (elles restent hors du dépôt Git mais ne sont ni chiffrées ni protégées).
+- [ ] [SHOULD] Chiffrer les sauvegardes locales au repos (`freetv vault` chiffre les copies qui quittent le PC ; les fichiers de `backups/` restent en clair sur le disque : BitLocker recommandé).
+- [ ] [MUST] Déposer le contenu actuel de `free_tv-secrets` sous forme chiffrée et purger l'historique en clair (action manuelle du mainteneur : voir `TODO.md` § 9).
 
 ---
 
@@ -223,9 +230,9 @@ Le PC affiche déjà RAM, stockage, uptime, processus gourmands, modèle, fabric
 # 16. Personnalisation et expérience utilisateur
 
 - [ ] [COULD] Ajouter des widgets.
-- [ ] [MUST] Prendre en charge plusieurs langues (l'interface est en français uniquement).
-- [ ] [SHOULD] Fournir des traductions complètes.
-- [ ] [SHOULD] Prendre en charge les langues RTL.
+- [ ] [COULD] Prendre en charge plusieurs langues (l'interface est en français uniquement ; seul le README a une version anglaise). Rétrogradé de `[MUST]` : inutile pour un outil personnel, à reprendre seulement si le projet est publié pour d'autres.
+- [ ] [COULD] Fournir des traductions complètes.
+- [ ] [COULD] Prendre en charge les langues RTL.
 - [ ] [SHOULD] Prendre en charge les services d'accessibilité Android (descriptions TalkBack sur les tuiles et lignes, lien vers les réglages ; non testé avec TalkBack).
 - [ ] [SHOULD] Adapter la navigation aux personnes ayant des difficultés motrices.
 
@@ -238,79 +245,15 @@ Le PC affiche déjà RAM, stockage, uptime, processus gourmands, modèle, fabric
 
 ---
 
-# 18. Fonctions propres à un véritable OS Android TV
+# 18. Fonctions propres à un véritable OS Android TV — hors périmètre
 
-Cette section concerne un système construit sur AOSP ou une ROM adaptée au matériel. Elle ne peut pas être entièrement implémentée dans un simple launcher APK. Rien n'est couvert par FREE_TV (qui ne touche ni au bootloader, ni au firmware).
+Bootloader, Secure Boot, partitions, kernel, HAL, services Android (PackageManager, WindowManager…), infrastructure OTA,
+CDD / CTS et certification GMS : une cinquantaine de cases `[SYSTEM]` qui supposent de construire ou de flasher un
+système (AOSP, ROM adaptée au matériel). FREE_TV est un launcher APK plus un outil ADB : il ne touche ni au bootloader,
+ni au firmware, et ne le fera pas (critère de réussite : « aucune modification irréversible du firmware »).
 
-## 18.1 Bootloader et démarrage
-
-- [ ] [SYSTEM] Gestion du bootloader.
-- [ ] [SYSTEM] Vérification des images de démarrage.
-- [ ] [SYSTEM] Secure Boot.
-- [ ] [SYSTEM] Gestion des partitions système.
-- [ ] [SYSTEM] Gestion du mode recovery.
-- [ ] [SYSTEM] Gestion du démarrage sécurisé.
-
-## 18.2 Kernel et matériel
-
-- [ ] [SYSTEM] Gestion du processeur.
-- [ ] [SYSTEM] Gestion de la mémoire.
-- [ ] [SYSTEM] Gestion du GPU.
-- [ ] [SYSTEM] Gestion des pilotes.
-- [ ] [SYSTEM] Gestion de la température.
-- [ ] [SYSTEM] Gestion de l'alimentation.
-- [ ] [SYSTEM] Gestion des périphériques.
-- [ ] [SYSTEM] Gestion des interfaces matérielles.
-
-## 18.3 Hardware Abstraction Layer (HAL)
-
-- [ ] [SYSTEM] Audio HAL.
-- [ ] [SYSTEM] Graphics HAL.
-- [ ] [SYSTEM] Camera HAL si disponible.
-- [ ] [SYSTEM] Bluetooth HAL.
-- [ ] [SYSTEM] Wi-Fi HAL.
-- [ ] [SYSTEM] Power HAL.
-- [ ] [SYSTEM] Display HAL.
-- [ ] [SYSTEM] TV Input HAL.
-- [ ] [SYSTEM] Gestion des périphériques HDMI.
-
-## 18.4 Services Android
-
-- [ ] [SYSTEM] Package Manager.
-- [ ] [SYSTEM] Activity Manager.
-- [ ] [SYSTEM] Window Manager.
-- [ ] [SYSTEM] Permission Manager.
-- [ ] [SYSTEM] Notification Manager.
-- [ ] [SYSTEM] Storage Manager.
-- [ ] [SYSTEM] Power Manager.
-- [ ] [SYSTEM] Media Framework.
-- [ ] [SYSTEM] Network Manager.
-- [ ] [SYSTEM] System UI.
-- [ ] [SYSTEM] Settings Provider.
-- [ ] [SYSTEM] Input Manager.
-
-## 18.5 Mise à jour et récupération système
-
-- [ ] [SYSTEM] Infrastructure OTA.
-- [ ] [SYSTEM] Téléchargement des mises à jour système.
-- [ ] [SYSTEM] Vérification cryptographique des mises à jour.
-- [ ] [SYSTEM] Compatibilité des images avec le matériel.
-- [ ] [SYSTEM] Gestion des partitions A/B ou Virtual A/B si supportées.
-- [ ] [SYSTEM] Installation des mises à jour.
-- [ ] [SYSTEM] Gestion des échecs de mise à jour.
-- [ ] [SYSTEM] Récupération du système.
-- [ ] [SYSTEM] Conservation des données utilisateur.
-- [ ] [SYSTEM] Vérification du démarrage après mise à jour.
-
-## 18.6 Compatibilité Android
-
-- [ ] [SYSTEM] Respect du Compatibility Definition Document (CDD).
-- [ ] [SYSTEM] Exécution des tests CTS.
-- [ ] [SYSTEM] Tests de compatibilité multimédia.
-- [ ] [SYSTEM] Tests de compatibilité matérielle.
-- [ ] [SYSTEM] Tests de sécurité.
-- [ ] [SYSTEM] Gestion des exigences Android TV.
-- [ ] [SYSTEM] Intégration GMS sous réserve de certification et licence Google.
+Ces cases ont été retirées du cahier le 2026-11-16 : les garder décochées donnait l'impression d'un projet à 15 % alors que
+ce périmètre n'a jamais été visé. Si un jour un vrai OS est développé, c'est un autre projet avec son propre cahier des charges.
 
 ---
 
@@ -350,13 +293,15 @@ Le projet doit exploiter les interfaces natives lorsque possible. Déjà utilis�
 
 Fabricant, modèle, versions Android et firmware, RAM, stockage et services constructeur sont déjà détectés.
 
-- [ ] [MUST] Éviter les opérations dangereuses sur les appareils non testés (aujourd'hui : garde-fous généraux, pas de liste d'appareils validés ; le launcher n'effectue lui-même aucune opération risquée).
+Le debloat exige `--force` (ou une confirmation dans le tableau de bord) sur un appareil absent de `data/devices.json`. Reste :
+
+- [ ] [SHOULD] Élargir la liste d'appareils validés (un seul aujourd'hui : TCL UnionTV, Android 9) : chaque ligne exige un essai complet sur la vraie TV.
 
 ---
 
 # 21. Tests et validation
 
-Les 18 tests automatiques (`npm test`) tournent contre un faux ADB. Tout ce qui suit reste à valider sur une vraie TV.
+Les tests automatiques (`npm test`) tournent contre un faux ADB (qui sait aussi simuler une TV qui lâche en cours d'opération). Tout ce qui suit reste à valider sur une vraie TV.
 
 ## 21.1 Tests du launcher
 

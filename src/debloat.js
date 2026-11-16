@@ -128,6 +128,19 @@ function softReasons(db) {
   return m;
 }
 
+// Erreur d'un appareil jamais essayé pour de vrai : le tableau de bord la reconnaît à `code`.
+class UntestedDevice extends Error {
+  constructor(name) {
+    super(`${name} n'a jamais été essayé avec FREE_TV sur du vrai matériel (seul le faux ADB des tests a tourné). `
+      + 'Les garde-fous restent actifs, mais fais d\'abord « freetv backup » et garde la télécommande à portée. Pour continuer : --force (ligne de commande) ou confirmation dans le tableau de bord.');
+    this.code = 'UNTESTED_DEVICE';
+  }
+}
+
+async function alive(serial) {
+  try { return (await sh(serial, 'echo ok')) === 'ok'; } catch { return false; }
+}
+
 async function scan(serial) {
   const [info, pkgs, g] = await Promise.all([device.info(serial), device.packages(serial), guards(serial)]);
   const db = loadDb();
@@ -176,7 +189,7 @@ async function scan(serial) {
     };
   }
   const source = community ? { name: community.source.name, repo: community.source.repo, commit: community.source.commit, models: community.models.length } : null;
-  return { brandKey: info.brandKey, brandId: brand, home: g.home, launchers: g.launchers, candidates, community: communityList, communitySource: source, suspects, profiles };
+  return { brandKey: info.brandKey, brandId: brand, validated: device.validation(info.props), home: g.home, launchers: g.launchers, candidates, community: communityList, communitySource: source, suspects, profiles };
 }
 
 async function apply(serial, list, opts = {}) {
@@ -185,9 +198,17 @@ async function apply(serial, list, opts = {}) {
   for (const p of wanted) if (!PKG_RE.test(String(p))) throw new Error(`Liste refusée : « ${String(p).slice(0, 60)} » n'est pas un nom de paquet.`);
   const confirmed = new Set(Array.isArray(opts.confirm) ? opts.confirm.map(String) : []);
   const soft = softReasons(loadDb());
+  // TV injoignable : on s'arrête avant de lire quoi que ce soit (une lecture vide ferait croire que rien n'est installé).
+  if (!(await alive(serial))) throw new Error('TV injoignable : rien n\'a été modifié. Reconnecte-la puis relance.');
+  if (!opts.acceptUntested) {
+    const v = device.validation(await device.props(serial));
+    if (!v.ok) throw new UntestedDevice(v.name);
+  }
   const [pkgs, g] = await Promise.all([device.packages(serial), guards(serial)]);
   const results = [];
   const done = [];
+  const uncertain = [];
+  let warning = '';
   // Suivi facultatif (barre de progression de la CLI) : une erreur d'affichage ne doit rien casser.
   const tick = (ev) => { if (typeof opts.onProgress === 'function') { try { opts.onProgress(ev); } catch { /* affichage seulement */ } } };
   const total = wanted.length;
@@ -223,10 +244,21 @@ async function apply(serial, list, opts = {}) {
   if (go.length) {
     if (!opts.noSnapshot) await snapshot.ensureOriginal(serial);
     const outs = await shBatch(serial, go.map((c) => `pm disable-user --user 0 ${c.pkg}`));
+    // Aucune réponse (ou « device offline ») : la commande est peut-être partie quand même. On relit l'état réel ;
+    // si la TV ne répond plus, on journalise le paquet par précaution : réactiver un paquet déjà actif est sans effet,
+    // alors qu'un paquet coupé mais absent du journal ne pourrait plus être annulé.
+    const silent = (o) => !o || /offline|no devices|not found|closed/i.test(o);
+    const unanswered = go.filter((c, i) => !/new state: disabled/.test(outs[i]) && silent(outs[i]));
+    let truth = null;
+    if (unanswered.length) { try { truth = await device.packages(serial); if (!truth.all.size) truth = null; } catch { truth = null; } }
     go.forEach((c, i) => {
       if (/new state: disabled/.test(outs[i])) {
         done.push(c.pkg);
         push(c.index, { pkg: c.pkg, status: 'disabled', detail: '' });
+      } else if (silent(outs[i])) {
+        if (truth && truth.disabled.has(c.pkg)) { done.push(c.pkg); push(c.index, { pkg: c.pkg, status: 'disabled', detail: 'confirmé après une coupure de connexion' }); }
+        else if (truth) push(c.index, { pkg: c.pkg, status: 'failed', detail: 'connexion coupée, paquet resté actif' });
+        else { done.push(c.pkg); uncertain.push(c.pkg); push(c.index, { pkg: c.pkg, status: 'uncertain', detail: 'connexion perdue : état inconnu, ajouté au journal par précaution' }); }
       } else {
         push(c.index, { pkg: c.pkg, status: 'failed', detail: (outs[i] || 'pas de réponse').split('\n')[0].slice(0, 200) });
       }
@@ -238,7 +270,10 @@ async function apply(serial, list, opts = {}) {
   if (done.length) {
     tick({ phase: 'verify', total });
     const after = await guards(serial);
-    if (!after.home || !after.launchers.length) {
+    // Une lecture vide parce que la TV a lâché n'est pas « plus d'accueil » : on ne réactive rien à l'aveugle.
+    if ((!after.home || !after.launchers.length) && !(await alive(serial))) {
+      warning = 'Connexion perdue avant la vérification finale : vérifie à la télécommande que la touche Home répond, puis lance « freetv check ».';
+    } else if (!after.home || !after.launchers.length) {
       for (const pkg of done.filter((p) => g.launchers.includes(p))) {
         await sh(serial, `pm enable --user 0 ${pkg}`);
         rolledBack.push(pkg);
@@ -256,7 +291,8 @@ async function apply(serial, list, opts = {}) {
   if (kept.length && !opts.noSnapshot) {
     try { await snapshot.saveCleaned(serial); } catch { /* la sauvegarde d'origine existe déjà ; la référence se refera au prochain debloat */ }
   }
-  return { results, journal: file };
+  if (uncertain.length) warning = `${warning ? `${warning} ` : ''}Connexion perdue en cours de route : ${uncertain.length} paquet(s) dans un état inconnu (journalisés, annulables).`;
+  return { results, journal: file, warning };
 }
 
 async function enable(serial, list) {
@@ -277,4 +313,4 @@ function why(pkg, brand) {
   };
 }
 
-module.exports = { drivesTvInput, scan, apply, enable, why, communityInfo, loadCommunity, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };
+module.exports = { UntestedDevice, drivesTvInput, scan, apply, enable, why, communityInfo, loadCommunity, guards, protectReason, softReasons, loadDb, CORE_RE, SUSPECT_RE, FALLBACK_HOME, PROFILES };
