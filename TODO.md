@@ -12,7 +12,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] Java installé (OpenJDK 21) — utile pour compiler le launcher
 - [x] **Installer ADB** : `powershell -ExecutionPolicy Bypass -File setup.ps1` (fait : `vendor\platform-tools`, v37.0.1)
 - [x] Vérifier qu'`adb version` répond depuis `vendor\` et que la signature Google est acceptée (signature Google LLC valide)
-- [x] Mettre le PC et la TV sur le même réseau (connectée en 10.229.123.166 puis 192.168.1.98)
+- [x] Mettre le PC et la TV sur le même réseau (IP locale de la TV relevée)
 - [ ] Réserver l'IP de la TV dans la box (DHCP) : elle a déjà changé une fois
 - [ ] Pare-feu Windows : autoriser `adb.exe` en réseau privé si `FIND TV` ne trouve rien
 
@@ -28,7 +28,7 @@ Cases à cocher : `[x]` fait, `[ ]` à faire.
 - [x] `.\freetv.cmd` puis `FIND TV` / saisir l'IP / `CONNECT`, accepter la fenêtre sur la TV
 - [x] Onglet DEVICE : l'état RAM / stockage est correct
 - [x] Sauvegarde avant le premier changement (`snapshot-2026-11-13T18-51…` et `original-sn_…json`)
-- [x] Copier `backups\snapshots\original-sn_10253743543637534B90.json` hors du PC : dépôt privé séparé `CyberSkull22/free_tv-secrets` (2026-11-14, copie vérifiée)
+- [x] Copier `backups\snapshots\original-sn_<serie>.json` hors du PC : dépôt privé séparé (2026-11-14, copie vérifiée)
 - [x] Onglet SECURITY : lancer l'audit, noter la note de départ (73/100, correctif de 2020)
 - [x] Onglet PERF : diagnostic de lenteur, noter les chiffres avant
 - [x] DEBLOAT fait le 2026-11-13 : 17 paquets, niveau MAX (pubs, traceurs, bloatware, Assistant)
